@@ -18,6 +18,7 @@ import friendRoute from './routes/friendRoute.js';
 import messageRoute from './routes/messageRoute.js';
 import conversationRoute from './routes/conversationRoute.js';
 import livekitRoute from './routes/livekitRoute.js';
+import gameRoute from './routes/gameRoute.js';
 
 import {
     protectedRoute,
@@ -62,6 +63,7 @@ app.use('/api/friend', friendRoute);
 app.use('/api/message', messageRoute);
 app.use('/api/conversation', conversationRoute);
 app.use('/api/livekit', livekitRoute);
+app.use('/api/game', gameRoute);
 
 // Start server
 async function startServer() {

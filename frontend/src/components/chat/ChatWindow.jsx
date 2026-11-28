@@ -22,6 +22,7 @@ const ChatWindow = ({
     sending, uploading, onLoadMore, hasMore, loading,
     friendStatus, onSendFriend, onAcceptFriend, onAvatarClick, onCallAgain, onMemberClick, onLeaveGroup, onRemoveMember,
     onSetDeputyAdmin, directBlockStatus, onBlockUser, onUnblockUser, leavePromptRequest = 0, onClearLeavePromptRequest, className,
+    onGameInviteResponse,
 }) => {
     const { t } = useTranslation();
 
@@ -261,6 +262,7 @@ const ChatWindow = ({
                                     onImageLoad={handleImageLoad}
                                     onAvatarClick={onAvatarClick}
                                     onCallAgain={onCallAgain}
+                                    onGameInviteResponse={onGameInviteResponse}
                                     gifPreviewUrl={gifMedia[m.gifId]?.previewUrl}
                                     gifMediaUrl={gifMedia[m.gifId]?.mediaUrl}
                                 />

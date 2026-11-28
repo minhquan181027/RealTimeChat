@@ -1,4 +1,7 @@
 export const systemText = (t, meta, fallback) => {
+    if (meta?.action === "caro_invite") {
+        return t("games.inviteChatPreview");
+    }
     if (meta?.action === "call_history") {
         return t(`call.history.${meta.status}`, { defaultValue: t("call.videoCall") });
     }

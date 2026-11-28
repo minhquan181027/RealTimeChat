@@ -15,6 +15,8 @@ import { toast } from "sonner";
 import ProfileDialog from "@/components/chat/ProfileDialog";
 import { useCallStore } from "@/stores/useCallStore";
 import { useTranslation } from "react-i18next";
+import GamesPage from "@/components/games/GamesPage";
+import { gameService } from "@/services/gameService";
 
 const ChatAppPage = () => {
     const [activeId, setActiveId] = useState(null);
@@ -39,6 +41,7 @@ const ChatAppPage = () => {
     const unblockUser = useFriendStore((s) => s.unblockUser);
 
     const [profileUser, setProfileUser] = useState(null);
+    const [activeCaroRoom, setActiveCaroRoom] = useState(null);
     const socket = useSocketStore((s) => s.socket);
     const startOutgoingCall = useCallStore((s) => s.startOutgoingCall);
 
@@ -449,6 +452,36 @@ const ChatAppPage = () => {
         });
     }, [activeConversation, currentUser]);
 
+    const enterCaroRoom = useCallback((room) => {
+        setActiveCaroRoom(room);
+        setView("games");
+        setActiveId(null);
+        setDraftUser(null);
+    }, []);
+
+    const handleGameInviteResponse = useCallback(async (roomId, response) => {
+        try {
+            if (response === "join") {
+                const result = await gameService.getCaroRoom(roomId);
+                enterCaroRoom(result.room);
+                return;
+            }
+
+            const result = await gameService.respondToCaroInvite(roomId, response);
+            if (response === "accept" && result.room) enterCaroRoom(result.room);
+        } catch (error) {
+            console.error("Không thể phản hồi lời mời caro:", error);
+            toast.error(error.response?.data?.message || t("games.inviteResponseFailed"));
+        }
+    }, [enterCaroRoom, t]);
+
+    useEffect(() => {
+        if (!socket) return;
+        const handleCaroRoomReady = (room) => enterCaroRoom(room);
+        socket.on("caro:room_ready", handleCaroRoomReady);
+        return () => socket.off("caro:room_ready", handleCaroRoomReady);
+    }, [socket, enterCaroRoom]);
+
     const handleUpload = useCallback(async (file) => {
         if (!activeConversation || !currentUser || uploadingRef.current) return;
         if (activeConversation.myStatus === "pending") setView("main");
@@ -523,7 +556,13 @@ const ChatAppPage = () => {
 
             {/* 2. SidebarInset: nền trong suốt, tạo gap-2.5 để tách ChatList và ChatWindow */}
             <SidebarInset className="flex min-w-0 w-full flex-1 flex-row overflow-hidden bg-transparent md:gap-2.5">
-                {view === "contacts" ? (
+                {view === "games" ? (
+                    <GamesPage
+                        room={activeCaroRoom}
+                        onExitRoom={() => setActiveCaroRoom(null)}
+                        onRoomCreated={enterCaroRoom}
+                    />
+                ) : view === "contacts" ? (
                     <div className="flex-1 overflow-hidden bg-background md:rounded-2xl md:border md:border-border/60 md:shadow-xs">
                         <ContactsPage
                             onOpenChat={handlePickUser}
@@ -566,6 +605,7 @@ const ChatAppPage = () => {
                             onUnblockUser={unblockUser}
                             onAvatarClick={handleAvatarClick}
                             onCallAgain={handleCallAgain}
+                            onGameInviteResponse={handleGameInviteResponse}
                             onMemberClick={handleMemberClick}
                             friendStatus={friendInfo.status}
                             onSendFriend={handleSendFriend}

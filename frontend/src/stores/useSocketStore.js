@@ -85,6 +85,10 @@ export const useSocketStore = create((set, get) => ({
             useChatStore.getState().setTyping(data);
         });
 
+        socket.on("caro:invite_updated", ({ roomId, status }) => {
+            useChatStore.getState().updateCaroInviteStatus(roomId, status);
+        });
+
         socket.on("message_translated", (data) => {
             useChatStore.getState().applyTranslation(data);
         });

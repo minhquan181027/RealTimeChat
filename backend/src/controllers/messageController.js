@@ -39,13 +39,14 @@ const getGifPayload = (gifProvider, gifId, imgURL) => {
 };
 
 // Cập nhật nguyên tử bằng một lệnh duy nhất, không đọc rồi ghi đè nên không còn VersionError
-const applyNewMessage = async (conversation, message, senderId) => {
+export const applyNewMessage = async (conversation, message, senderId) => {
     const senderStr = senderId.toString();
 
     const $set = {
         lastMessage: {
             _id: message._id.toString(),
             content: message.content,
+            meta: message.meta,
             type: message.type,
             senderId,
             createdAt: message.createdAt,
@@ -75,7 +76,7 @@ const applyNewMessage = async (conversation, message, senderId) => {
     if (me) me.status = "accepted";
 };
 
-const emitNewMessage = (conversation, message) => {
+export const emitNewMessage = (conversation, message) => {
     const io = getIO();
     conversation.participants.forEach((p) => {
         if (p.status === "declined") return;

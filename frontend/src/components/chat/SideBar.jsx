@@ -7,6 +7,7 @@ import {
     MessageSquare,
     Users,
     Inbox,
+    Gamepad2,
 } from "lucide-react";
 
 import { useState } from "react";
@@ -29,6 +30,7 @@ const NAV_TOP = [
     { key: "main", icon: MessageSquare },
     { key: "pending", icon: Inbox },
     { key: "contacts", icon: Users },
+    { key: "games", icon: Gamepad2 },
 ];
 
 // ========================================

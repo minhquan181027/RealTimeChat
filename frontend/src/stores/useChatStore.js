@@ -445,6 +445,39 @@ export const useChatStore = create(
                 }));
             },
 
+            updateCaroInviteStatus: (roomId, status) => {
+                set((state) => {
+                    const messages = Object.fromEntries(
+                        Object.entries(state.messages).map(([conversationId, conversationMessages]) => [
+                            conversationId,
+                            conversationMessages.map((message) =>
+                                message.meta?.action === "caro_invite" &&
+                                message.meta.roomId === roomId
+                                    ? { ...message, meta: { ...message.meta, status } }
+                                    : message
+                            ),
+                        ])
+                    );
+                    const conversations = state.conversations.map((conversation) => {
+                        const lastMessage = conversation.lastMessage;
+                        if (
+                            lastMessage?.meta?.action !== "caro_invite" ||
+                            lastMessage.meta.roomId !== roomId
+                        ) return conversation;
+
+                        return {
+                            ...conversation,
+                            lastMessage: {
+                                ...lastMessage,
+                                meta: { ...lastMessage.meta, status },
+                            },
+                        };
+                    });
+
+                    return { messages, conversations };
+                });
+            },
+
             markChatAsRead: async (conversationId) => {
                 const currentUserId = useAuthStore.getState().user?._id?.toString();
                 if (!currentUserId) return;

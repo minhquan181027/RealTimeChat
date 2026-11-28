@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { systemText } from "@/utils/systemMessage";
-import { Copy, Download, Ellipsis, Languages, Pause, Phone, PhoneOff, Play, RotateCcw, Smile } from "lucide-react";
+import { Check, Copy, Download, Ellipsis, Gamepad2, Languages, Pause, Phone, PhoneOff, Play, RotateCcw, Smile, X } from "lucide-react";
 import { useChatStore } from "@/stores/useChatStore";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ const MessageItem = React.memo(({
     onImageLoad,
     onAvatarClick,
     onCallAgain,
+    onGameInviteResponse,
     gifPreviewUrl,
     gifMediaUrl,
 }) => {
@@ -28,6 +29,7 @@ const MessageItem = React.memo(({
     const [audioPlaying, setAudioPlaying] = useState(false);
     const [audioCurrentTime, setAudioCurrentTime] = useState(0);
     const [mediaDuration, setMediaDuration] = useState(m.audioDuration || 0);
+    const [gameInvitePending, setGameInvitePending] = useState(false);
     const audioRef = useRef(null);
 
     const displayedText = !m.mine && m.translation && !showOriginal ? m.translation : m.text;
@@ -35,6 +37,113 @@ const MessageItem = React.memo(({
     const isOnlyMedia = (m.imgURL || m.audioURL || m.type === "gif") && !m.text;
     const emojiRegex = /^(\p{Emoji_Presentation}|\p{Extended_Pictographic}|\s)+$/u;
     const isOnlyEmoji = displayedText && emojiRegex.test(displayedText.trim()) && displayedText.trim().length <= 6;
+
+    if (m.type === "system" && m.meta?.action === "caro_invite") {
+        const status = m.meta.status === "pending" && new Date(m.meta.expiresAt) <= new Date()
+            ? "expired"
+            : m.meta.status;
+        const canRespond = !m.mine && status === "pending";
+        const canJoinRoom = status === "accepted" || status === "playing" || status === "finished";
+        const roomId = m.meta.roomId;
+
+        const respondToInvite = async (response) => {
+            if (!roomId || gameInvitePending || !onGameInviteResponse) return;
+            setGameInvitePending(true);
+            try {
+                await onGameInviteResponse(roomId, response);
+            } finally {
+                setGameInvitePending(false);
+            }
+        };
+
+        const statusText = status === "accepted" || status === "playing"
+            ? t("games.inviteAccepted")
+            : status === "declined"
+                ? t("games.inviteDeclined")
+                : status === "expired"
+                    ? t("games.inviteExpired")
+                    : status === "cancelled"
+                        ? t("games.inviteCancelled")
+                        : status === "finished"
+                            ? t("games.inviteFinished")
+                        : t("games.inviteWaiting");
+
+        return (
+            <div className={cn("my-1 flex w-full items-end gap-2", m.mine ? "justify-end" : "justify-start")}>
+                {!m.mine && (
+                    <img
+                        src={m.senderAvatar || chat.avatar}
+                        alt=""
+                        className="size-9 shrink-0 rounded-full object-cover"
+                    />
+                )}
+                <article className="w-72 max-w-[82%] overflow-hidden rounded-2xl bg-[#464646] text-left text-white shadow-sm">
+                    <div className="relative flex h-32 items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_70%,#78b84b_0%,#317a39_42%,#12432e_100%)]">
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/25" />
+                        <div className="relative grid grid-cols-3 gap-1 rounded-xl border border-white/15 bg-black/10 p-2.5 shadow-lg">
+                            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((cell) => (
+                                <span key={cell} className="flex size-8 items-center justify-center rounded-md bg-white/10">
+                                    {[0, 4, 8].includes(cell)
+                                        ? <X className="size-5 text-lime-200" strokeWidth={3} />
+                                        : [2, 3, 7].includes(cell)
+                                            ? <span className="size-4 rounded-full border-[3px] border-amber-300" />
+                                            : null}
+                                </span>
+                            ))}
+                        </div>
+                        <span className="absolute bottom-2 right-3 rounded bg-black/35 px-2 py-0.5 text-xs font-bold tracking-widest">
+                            CARO
+                        </span>
+                    </div>
+                    <div className="p-3">
+                        <p className="text-sm font-bold">
+                            {m.mine
+                                ? t("games.inviteSentTitle", { name: m.meta.inviteeName || "" })
+                                : t("games.inviteReceivedTitle", { name: m.sender })}
+                        </p>
+                        <p className="mt-1 text-xs text-white/70">{t("games.caro")}</p>
+                        {canRespond ? (
+                            <div className="mt-3 flex gap-2">
+                                <button
+                                    type="button"
+                                    disabled={gameInvitePending}
+                                    onClick={() => respondToInvite("accept")}
+                                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-lime-500 px-3 py-2 text-xs font-bold text-green-950 transition hover:bg-lime-400 disabled:opacity-60"
+                                >
+                                    <Check className="size-4" />
+                                    {t("games.acceptInvite")}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={gameInvitePending}
+                                    onClick={() => respondToInvite("decline")}
+                                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold transition hover:bg-white/20 disabled:opacity-60"
+                                >
+                                    <X className="size-4" />
+                                    {t("games.declineInvite")}
+                                </button>
+                            </div>
+                        ) : canJoinRoom ? (
+                            <button
+                                type="button"
+                                disabled={gameInvitePending}
+                                onClick={() => respondToInvite("join")}
+                                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-lime-500 px-3 py-2 text-xs font-bold text-green-950 transition hover:bg-lime-400 disabled:opacity-60"
+                            >
+                                <Gamepad2 className="size-4" />
+                                {t("games.joinRoom")}
+                            </button>
+                        ) : (
+                            <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-white/70">
+                                <Gamepad2 className="size-3.5" />
+                                {statusText}
+                            </p>
+                        )}
+                    </div>
+                </article>
+            </div>
+        );
+    }
 
     if (m.type === "system" && m.meta?.action === "call_history") {
         const status = m.meta.status;

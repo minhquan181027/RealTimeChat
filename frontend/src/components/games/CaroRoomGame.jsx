@@ -62,6 +62,8 @@ const CaroRoomGame = ({ room, onExit }) => {
     const [leaving, setLeaving] = useState(false);
     const [clockNow, setClockNow] = useState(0);
     const [serverOffset, setServerOffset] = useState(0);
+    const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+    const [rematchPending, setRematchPending] = useState(false);
 
     const syncClock = useCallback((roomPayload) => {
         if (!Number.isFinite(roomPayload?.serverNow)) return;
@@ -104,16 +106,29 @@ const CaroRoomGame = ({ room, onExit }) => {
             setMovePending(false);
             setStartPending(false);
         };
+        const handleRoomCancelled = () => {
+            toast.info(t("games.roomCancelled"));
+            onExit();
+        };
+        const handleRandomOpponentLeft = ({ leftPlayerName }) => {
+            if (leftPlayerName) {
+                toast.info(t("games.randomOpponentLeft", { name: leftPlayerName }));
+            }
+        };
 
         socket.on("connect", handleConnect);
         socket.on("disconnect", handleDisconnect);
         socket.on("caro:state", handleRoomState);
+        socket.on("caro:room_cancelled", handleRoomCancelled);
+        socket.on("caro:random_opponent_left", handleRandomOpponentLeft);
         if (socket.connected) joinRoom();
 
         return () => {
             socket.off("connect", handleConnect);
             socket.off("disconnect", handleDisconnect);
             socket.off("caro:state", handleRoomState);
+            socket.off("caro:room_cancelled", handleRoomCancelled);
+            socket.off("caro:random_opponent_left", handleRandomOpponentLeft);
             if (socket.connected) socket.emit("caro:leave", { roomId: room._id });
         };
     }, [socket, room?._id, syncClock, t]);
@@ -130,7 +145,9 @@ const CaroRoomGame = ({ room, onExit }) => {
                 : null;
         if (!tickMs) return undefined;
         const stopAt = roomState.status === "playing"
-            ? new Date(roomState.startsAt).getTime()
+            ? roomState.turnDeadlineAt
+                ? new Date(roomState.turnDeadlineAt).getTime()
+                : new Date(roomState.startsAt).getTime()
             : new Date(roomState.inviteExpiresAt).getTime();
         const timer = window.setInterval(() => {
             const now = Date.now() + serverOffset;
@@ -138,7 +155,7 @@ const CaroRoomGame = ({ room, onExit }) => {
             if (now >= stopAt) window.clearInterval(timer);
         }, tickMs);
         return () => window.clearInterval(timer);
-    }, [roomState.status, roomState.startsAt, roomState.inviteExpiresAt, serverOffset]);
+    }, [roomState.status, roomState.startsAt, roomState.turnDeadlineAt, roomState.inviteExpiresAt, serverOffset]);
 
     const host = roomState.host || room.host;
     const invitee = roomState.invitee || null;
@@ -158,6 +175,12 @@ const CaroRoomGame = ({ room, onExit }) => {
         ? Math.ceil((startsAtTime - clockNow) / 1000)
         : 0;
     const hasStarted = !startsAtTime || (clockNow > 0 && clockNow >= startsAtTime);
+    const turnDeadlineTime = roomState.turnDeadlineAt
+        ? new Date(roomState.turnDeadlineAt).getTime()
+        : 0;
+    const turnRemaining = roomState.status === "playing" && hasStarted && turnDeadlineTime
+        ? Math.max(0, Math.ceil((turnDeadlineTime - clockNow) / 1000))
+        : 0;
     const winnerMark = roomState.winnerId
         ? roomState.winnerId === hostId ? "X" : "O"
         : null;
@@ -261,6 +284,25 @@ const CaroRoomGame = ({ room, onExit }) => {
         }
     };
 
+    const requestLeaveRoom = () => {
+        if (roomState.status === "playing" || roomState.status === "finished") {
+            setLeaveConfirmOpen(true);
+        } else {
+            leaveRoom();
+        }
+    };
+
+    const respondToRematch = (response) => {
+        if (!socket?.connected || rematchPending) return;
+        setRematchPending(true);
+        socket.emit("caro:rematch", { roomId: room._id, response }, (result) => {
+            setRematchPending(false);
+            if (!result?.ok) {
+                toast.error(result?.message || t("games.startFailed"));
+            }
+        });
+    };
+
     const waiting = ["waiting", "invited"].includes(roomState.status) || roomClosed;
     const canInvite = isHost &&
         (roomState.status === "waiting" || invitationExpired) &&
@@ -280,7 +322,7 @@ const CaroRoomGame = ({ room, onExit }) => {
             <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-between py-3 sm:py-5">
                 <button
                     type="button"
-                    onClick={leaveRoom}
+                    onClick={requestLeaveRoom}
                     disabled={leaving}
                     aria-label={t("games.backToGames")}
                     className="flex size-11 items-center justify-center rounded-xl border border-amber-200/30 bg-[#492909]/90 text-amber-100 shadow-lg transition hover:brightness-125 disabled:opacity-60"
@@ -356,8 +398,22 @@ const CaroRoomGame = ({ room, onExit }) => {
                 </div>
 
                 <div className="flex w-full items-center justify-between">
-                    <div className="rounded-full bg-black/25 px-3 py-1 text-sm font-extrabold text-amber-100">
-                        {winnerMark ? <Trophy className="inline size-4 text-amber-300" /> : statusText}
+                    <div className="flex flex-col items-start gap-1">
+                        <div className="rounded-full bg-black/25 px-3 py-1 text-sm font-extrabold text-amber-100">
+                            {winnerMark ? <Trophy className="inline size-4 text-amber-300" /> : statusText}
+                        </div>
+                        {roomState.status === "playing" && hasStarted && (
+                            <div
+                                role="timer"
+                                className={`rounded-full px-3 py-1 text-sm font-black ${
+                                    turnRemaining <= 5
+                                        ? "animate-pulse bg-red-500 text-white"
+                                        : "bg-amber-300 text-amber-950"
+                                }`}
+                            >
+                                {turnRemaining}s
+                            </div>
+                        )}
                     </div>
                     <CaroPlayer
                         participant={invitee}
@@ -371,6 +427,31 @@ const CaroRoomGame = ({ room, onExit }) => {
 
             {waiting && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#061b12]/60 p-4 backdrop-blur-[2px]">
+                    {roomState.matchType === "random" ? (
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            className="w-full max-w-sm rounded-[2rem] border-4 border-lime-700 bg-lime-100 p-6 text-center text-green-950 shadow-2xl"
+                        >
+                            <LoaderCircle className="mx-auto size-12 animate-spin text-lime-700" />
+                            <h2 className="mt-4 text-xl font-black">
+                                {roomState.leftPlayerName
+                                    ? t("games.randomOpponentLeft", { name: roomState.leftPlayerName })
+                                    : t("games.waitingReplacement")}
+                            </h2>
+                            <p className="mt-2 text-sm text-green-900/75">
+                                {t("games.waitingReplacement")}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={requestLeaveRoom}
+                                disabled={leaving}
+                                className="mt-5 w-full rounded-xl border-b-4 border-stone-500 bg-stone-200 px-4 py-3 font-bold text-stone-800 active:translate-y-0.5 disabled:opacity-60"
+                            >
+                                {t("games.leaveRoom")}
+                            </button>
+                        </section>
+                    ) : (
                     <section
                         role="dialog"
                         aria-modal="true"
@@ -422,7 +503,7 @@ const CaroRoomGame = ({ room, onExit }) => {
                             )}
                             <button
                                 type="button"
-                                onClick={leaveRoom}
+                                onClick={requestLeaveRoom}
                                 disabled={leaving}
                                 className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 border-stone-500 bg-stone-200 px-5 font-bold text-stone-800 transition hover:bg-white active:translate-y-0.5 active:border-b-2 disabled:opacity-60"
                             >
@@ -444,6 +525,74 @@ const CaroRoomGame = ({ room, onExit }) => {
                                         : <><LoaderCircle className="size-4 animate-spin" />{t("games.waitingForHost")}</>
                                     : <><LoaderCircle className="size-4 animate-spin" />{t("games.waitingForPlayer")}</>}
                         </p>
+                    </section>
+                    )}
+                </div>
+            )}
+
+            {roomState.status === "finished" && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#061b12]/70 p-4 backdrop-blur-sm">
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        className="w-full max-w-sm rounded-2xl border border-amber-200/30 bg-[#183d2c] p-6 text-center text-white shadow-2xl"
+                    >
+                        <Trophy className="mx-auto size-10 text-amber-300" />
+                        <h2 className="mt-3 text-2xl font-black">{statusText}</h2>
+                        <p className="mt-2 text-sm text-white/70">
+                            {(isHost ? roomState.rematchHostRequested : roomState.rematchInviteeRequested)
+                                ? t("games.waitingRematch")
+                                : t("games.gameFinished")}
+                        </p>
+                        <div className="mt-5 grid grid-cols-2 gap-3">
+                            <button
+                                type="button"
+                                disabled={rematchPending ||
+                                    (isHost ? roomState.rematchHostRequested : roomState.rematchInviteeRequested)}
+                                onClick={() => respondToRematch("accept")}
+                                className="rounded-xl border-b-4 border-lime-800 bg-lime-400 px-4 py-3 font-black text-green-950 active:translate-y-0.5 disabled:opacity-60"
+                            >
+                                {rematchPending ? <LoaderCircle className="mx-auto size-5 animate-spin" /> : t("games.playAgain")}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={rematchPending}
+                                onClick={() => respondToRematch("decline")}
+                                className="rounded-xl border-b-4 border-stone-600 bg-stone-200 px-4 py-3 font-bold text-stone-800 active:translate-y-0.5 disabled:opacity-60"
+                            >
+                                {t("games.leaveRoom")}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {leaveConfirmOpen && (
+                <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        className="w-full max-w-sm rounded-2xl border border-white/10 bg-background p-5 text-foreground shadow-2xl"
+                    >
+                        <h2 className="text-lg font-bold">{t("games.leaveRoom")}</h2>
+                        <p className="mt-2 text-sm text-muted-foreground">{t("games.confirmLeaveGame")}</p>
+                        <div className="mt-5 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setLeaveConfirmOpen(false)}
+                                className="rounded-xl border px-4 py-2 font-semibold hover:bg-muted"
+                            >
+                                {t("common.cancel")}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={leaving}
+                                onClick={leaveRoom}
+                                className="rounded-xl bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-500 disabled:opacity-60"
+                            >
+                                {leaving ? <LoaderCircle className="size-5 animate-spin" /> : t("games.leaveRoom")}
+                            </button>
+                        </div>
                     </section>
                 </div>
             )}

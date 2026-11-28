@@ -21,9 +21,15 @@ const serializeRoom = (room) => ({
     _id: room._id.toString(),
     status: room.status,
     roomCode: room.roomCode || "",
+    matchType: room.matchType || "private",
     board: room.board,
     turn: room.turn,
     startsAt: room.startsAt,
+    turnDeadlineAt: room.turnDeadlineAt || null,
+    rematchHostRequested: room.rematchHostRequested || false,
+    rematchInviteeRequested: room.rematchInviteeRequested || false,
+    vacantMark: room.vacantMark || null,
+    leftPlayerName: room.leftPlayerName || null,
     inviteExpiresAt: room.inviteExpiresAt || (room.status === "invited" ? room.expiresAt : null),
     winnerId: room.winnerId?.toString() || null,
     isDraw: room.isDraw,
@@ -575,7 +581,14 @@ export const leaveCaroRoom = async (req, res) => {
             return res.status(403).json({ message: "Bạn không thuộc phòng chơi này." });
         }
 
-        if (room.status === "waiting" || room.status === "invited") {
+        if (room.matchType === "random" && room.status === "waiting" && room.vacantMark) {
+            room.status = "cancelled";
+            room.turnDeadlineAt = null;
+            room.expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+            await room.save();
+            await emitCaroRoomState(roomId, await populateRoom(CaroRoom.findById(roomId)));
+            getIO().to(roomId).emit("caro:room_cancelled", serializeRoom(await populateRoom(CaroRoom.findById(roomId))));
+        } else if (room.status === "waiting" || room.status === "invited") {
             const previousInviteeId = room.inviteeId;
             if (!room.roomCode) room.roomCode = await createRoomCode();
             if (isHost) {
@@ -615,6 +628,38 @@ export const leaveCaroRoom = async (req, res) => {
             if (isHost && refreshedRoom.inviteeId?._id) {
                 getIO().to(refreshedRoom.inviteeId._id.toString()).emit("caro:room_cancelled", payload);
             }
+        } else if (room.matchType === "random" && ["playing", "finished"].includes(room.status)) {
+            room.status = "waiting";
+            room.vacantMark = isHost ? "X" : "O";
+            room.leftPlayerName = req.user.displayName || null;
+            room.turnDeadlineAt = null;
+            room.startsAt = null;
+            room.board = Array(225).fill(null);
+            room.turn = "X";
+            room.winnerId = null;
+            room.isDraw = false;
+            room.moveCount = 0;
+            room.finishedAt = null;
+            room.rematchHostRequested = false;
+            room.rematchInviteeRequested = false;
+            room.expiresAt = new Date(Date.now() + ROOM_TTL_MS);
+            await room.save();
+
+            const refreshedRoom = await populateRoom(CaroRoom.findById(roomId));
+            await emitCaroRoomState(roomId, refreshedRoom);
+            getIO().to(roomId).emit("caro:random_opponent_left", {
+                roomId,
+                leftPlayerName: req.user.displayName || null,
+            });
+        } else if (["playing", "finished"].includes(room.status)) {
+            room.status = "cancelled";
+            room.turnDeadlineAt = null;
+            room.expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+            await room.save();
+
+            const refreshedRoom = await populateRoom(CaroRoom.findById(roomId));
+            await emitCaroRoomState(roomId, refreshedRoom);
+            getIO().to(roomId).emit("caro:room_cancelled", serializeRoom(refreshedRoom));
         }
 
         return res.status(200).json({ status: room.status });

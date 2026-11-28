@@ -9,6 +9,8 @@ const CaroLobby = ({
     creatingRoom,
     onJoinRoom,
     joiningRoom,
+    matchingRandom,
+    onCancelQuickMatch,
 }) => {
     const { t } = useTranslation();
     const [roomCode, setRoomCode] = useState("");
@@ -58,10 +60,13 @@ const CaroLobby = ({
                     <button
                         type="button"
                         onClick={onQuickPlay}
-                        className="group flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 border-lime-200/80 bg-gradient-to-b from-lime-300 to-lime-500 px-5 py-3 text-lg font-extrabold text-green-950 shadow-[0_6px_0_#346b24,0_12px_24px_rgba(0,0,0,0.24)] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#346b24]"
+                        disabled={matchingRandom}
+                        className="group flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 border-lime-200/80 bg-gradient-to-b from-lime-300 to-lime-500 px-5 py-3 text-lg font-extrabold text-green-950 shadow-[0_6px_0_#346b24,0_12px_24px_rgba(0,0,0,0.24)] transition hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#346b24] disabled:cursor-wait disabled:opacity-70"
                     >
-                        <Zap className="size-6 transition-transform group-hover:scale-110" />
-                        {t("games.quickMatch")}
+                        {matchingRandom
+                            ? <LoaderCircle className="size-6 animate-spin" />
+                            : <Zap className="size-6 transition-transform group-hover:scale-110" />}
+                        {matchingRandom ? t("games.searchingOpponent") : t("games.quickMatch")}
                     </button>
                     <button
                         type="button"
@@ -105,6 +110,27 @@ const CaroLobby = ({
                     {t("games.lobbyNotice")}
                 </p>
             </div>
+
+            {matchingRandom && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#061b12]/75 p-5 backdrop-blur-sm">
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        className="w-full max-w-sm rounded-[2rem] border-4 border-lime-700 bg-lime-100 p-6 text-center text-green-950 shadow-2xl"
+                    >
+                        <LoaderCircle className="mx-auto size-12 animate-spin text-lime-700" />
+                        <h2 className="mt-4 text-xl font-black">{t("games.searchingOpponent")}</h2>
+                        <p className="mt-2 text-sm text-green-900/75">{t("games.waitingRandomOpponent")}</p>
+                        <button
+                            type="button"
+                            onClick={onCancelQuickMatch}
+                            className="mt-5 w-full rounded-xl border-b-4 border-stone-500 bg-stone-200 px-4 py-3 font-bold text-stone-800 active:translate-y-0.5"
+                        >
+                            {t("common.cancel")}
+                        </button>
+                    </section>
+                </div>
+            )}
         </section>
     );
 };

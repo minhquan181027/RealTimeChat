@@ -27,6 +27,11 @@ const caroRoomSchema = new mongoose.Schema(
             required: true,
             immutable: true,
         },
+        matchType: {
+            type: String,
+            enum: ["private", "random"],
+            default: "private",
+        },
         status: {
             type: String,
             enum: ["waiting", "invited", "playing", "finished", "declined", "cancelled", "expired"],
@@ -64,6 +69,27 @@ const caroRoomSchema = new mongoose.Schema(
         },
         startsAt: {
             type: Date,
+            default: null,
+        },
+        turnDeadlineAt: {
+            type: Date,
+            default: null,
+        },
+        rematchHostRequested: {
+            type: Boolean,
+            default: false,
+        },
+        rematchInviteeRequested: {
+            type: Boolean,
+            default: false,
+        },
+        vacantMark: {
+            type: String,
+            enum: ["X", "O", null],
+            default: null,
+        },
+        leftPlayerName: {
+            type: String,
             default: null,
         },
         finishedAt: {

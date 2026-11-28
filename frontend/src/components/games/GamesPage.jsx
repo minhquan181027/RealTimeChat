@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Circle, Gamepad2, Grid3X3, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { gameService } from "@/services/gameService";
+import { useSocketStore } from "@/stores/useSocketStore";
 import CaroGame from "./CaroGame";
 import CaroLobby from "./CaroLobby";
 import CaroRoomGame from "./CaroRoomGame";
@@ -12,6 +13,39 @@ const GamesPage = ({ room, onExitRoom, onRoomCreated }) => {
     const [activeScreen, setActiveScreen] = useState("catalog");
     const [creatingRoom, setCreatingRoom] = useState(false);
     const [joiningRoom, setJoiningRoom] = useState(false);
+    const [matchingRandom, setMatchingRandom] = useState(false);
+    const socket = useSocketStore((state) => state.socket);
+
+    useEffect(() => {
+        if (!socket) return undefined;
+        const handleMatched = (room) => {
+            setMatchingRandom(false);
+            onRoomCreated(room);
+        };
+        socket.on("caro:quick_match_matched", handleMatched);
+        return () => socket.off("caro:quick_match_matched", handleMatched);
+    }, [socket, onRoomCreated]);
+
+    const startQuickMatch = () => {
+        if (!socket?.connected || matchingRandom) return;
+        setMatchingRandom(true);
+        socket.emit("caro:quick_match_join", (result) => {
+            if (!result?.ok) {
+                setMatchingRandom(false);
+                toast.error(result?.message || t("games.quickMatchFailed"));
+            } else if (result.matched && result.room) {
+                setMatchingRandom(false);
+                onRoomCreated(result.room);
+            }
+        });
+    };
+
+    const cancelQuickMatch = () => {
+        if (socket?.connected) {
+            socket.emit("caro:quick_match_cancel");
+        }
+        setMatchingRandom(false);
+    };
 
     const createFriendRoom = async () => {
         if (creatingRoom) return;
@@ -41,18 +75,31 @@ const GamesPage = ({ room, onExitRoom, onRoomCreated }) => {
         }
     };
 
+    const isFullscreenGame =
+        Boolean(room) ||
+        activeScreen === "caro-lobby" ||
+        activeScreen === "caro-board";
+
     return (
-        <main className="min-h-0 flex-1 overflow-y-auto bg-background md:rounded-2xl md:border md:border-border/60 md:shadow-xs">
+        <main
+            className={
+                isFullscreenGame
+                    ? "fixed inset-0 z-[100] h-svh w-screen overflow-y-auto bg-background"
+                    : "min-h-0 flex-1 overflow-y-auto bg-background md:rounded-2xl md:border md:border-border/60 md:shadow-xs"
+            }
+        >
             {room ? (
                 <CaroRoomGame room={room} onExit={onExitRoom} />
             ) : activeScreen === "caro-lobby" ? (
                 <CaroLobby
                     onBack={() => setActiveScreen("catalog")}
-                    onQuickPlay={() => setActiveScreen("caro-board")}
+                    onQuickPlay={startQuickMatch}
                     onPlayWithFriend={createFriendRoom}
                     creatingRoom={creatingRoom}
                     onJoinRoom={joinRoomByCode}
                     joiningRoom={joiningRoom}
+                    matchingRandom={matchingRandom}
+                    onCancelQuickMatch={cancelQuickMatch}
                 />
             ) : activeScreen === "caro-board" ? (
                 <CaroGame onBack={() => setActiveScreen("caro-lobby")} />

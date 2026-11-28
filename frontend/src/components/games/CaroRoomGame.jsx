@@ -222,12 +222,33 @@ const CaroRoomGame = ({ room, onExit }) => {
             roomState.board[index] ||
             movePending
         ) return;
+
+        const optimisticBoard = [...roomState.board];
+        optimisticBoard[index] = playerMark;
+        const previousState = roomState;
+        setRoomState((current) => ({
+            ...current,
+            board: optimisticBoard,
+            turn: playerMark === "X" ? "O" : "X",
+            turnDeadlineAt: new Date(Date.now() + 15_000).toISOString(),
+        }));
         setMovePending(true);
         socket.emit("caro:move", { roomId: room._id, index }, (result) => {
             if (!result?.ok) {
                 setMovePending(false);
+                setRoomState((current) => {
+                    if (current.board[index] !== playerMark) return current;
+                    return {
+                        ...previousState,
+                        board: previousState.board,
+                        turn: previousState.turn,
+                        turnDeadlineAt: previousState.turnDeadlineAt,
+                    };
+                });
                 toast.error(result?.message || t("games.moveFailed"));
+                return;
             }
+            setMovePending(false);
         });
     };
 

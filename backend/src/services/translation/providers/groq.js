@@ -22,27 +22,47 @@ export const callGroq = async (text, to, signal) => {
                 {
                     role: "system",
                     content: `
-You are a professional translation engine.
+      You are a professional translation engine.
 
-Translate the user's text into the target language.
-Preserve meaning, tone, names, emojis and formatting.
-Do not explain or add anything.
+      Translate the user's text into the requested target language.
 
-Return ONLY valid JSON:
-{
-  "translation": "translated text",
-  "sourceLang": "ISO 639-1 language code"
-}
-                    `.trim(),
+      Detect the source language.
+
+      Return:
+      - translation: the translated text
+      - sourceLang: ISO 639-1 language code of the source language
+
+      Do not explain.
+      Do not add comments.
+    `,
                 },
                 {
                     role: "user",
-                    content: `Target language: ${to}\nText: ${text}`,
+                    content: `Target language: ${to}\n\nText:\n${text}`,
                 },
             ],
             temperature: 0.2,
-            max_tokens: 512,
-            response_format: { type: "json_object" },
+            max_tokens: 2048,
+            response_format: {
+                type: "json_schema",
+                json_schema: {
+                    name: "translation_result",
+                    strict: true,
+                    schema: {
+                        type: "object",
+                        properties: {
+                            translation: {
+                                type: "string",
+                            },
+                            sourceLang: {
+                                type: "string",
+                            },
+                        },
+                        required: ["translation", "sourceLang"],
+                        additionalProperties: false,
+                    },
+                },
+            },
         }),
         signal,
     });

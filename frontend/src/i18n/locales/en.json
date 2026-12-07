@@ -315,6 +315,7 @@
         "copyImage": "Copy image",
         "saveImage": "Save image",
         "translate": "Translate",
+        "translating": "Translating...",
         "viewOriginal": "View original",
         "recall": "Unsend",
         "recalled": "Message unsent",

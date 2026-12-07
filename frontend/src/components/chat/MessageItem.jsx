@@ -1,5 +1,5 @@
 // src/components/chat/MessageItem.jsx
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { systemText } from "@/utils/systemMessage";
@@ -30,6 +30,7 @@ const MessageItem = React.memo(({
     const [audioCurrentTime, setAudioCurrentTime] = useState(0);
     const [mediaDuration, setMediaDuration] = useState(m.audioDuration || 0);
     const [gameInvitePending, setGameInvitePending] = useState(false);
+    const [translationPendingTimedOut, setTranslationPendingTimedOut] = useState(false);
     const audioRef = useRef(null);
 
     const displayedText = !m.mine && m.translation && !showOriginal ? m.translation : m.text;
@@ -37,6 +38,17 @@ const MessageItem = React.memo(({
     const isOnlyMedia = (m.imgURL || m.audioURL || m.type === "gif") && !m.text;
     const emojiRegex = /^(\p{Emoji_Presentation}|\p{Extended_Pictographic}|\s)+$/u;
     const isOnlyEmoji = displayedText && emojiRegex.test(displayedText.trim()) && displayedText.trim().length <= 6;
+
+    useEffect(() => {
+        if (!m.translationPending) {
+            setTranslationPendingTimedOut(false);
+            return undefined;
+        }
+
+        setTranslationPendingTimedOut(false);
+        const timeoutId = window.setTimeout(() => setTranslationPendingTimedOut(true), 3000);
+        return () => window.clearTimeout(timeoutId);
+    }, [m.id, m.translationPending]);
 
     if (m.type === "system" && m.meta?.action === "caro_invite") {
         const status = m.meta.status === "pending" && new Date(m.meta.expiresAt) <= new Date()
@@ -585,6 +597,11 @@ const MessageItem = React.memo(({
                             </>
                         )}
                     </div>
+                    {!m.recalledAt && m.translationPending && !translationPendingTimedOut && (
+                        <p role="status" className="mt-1 px-2 text-[11px] text-muted-foreground/70">
+                            {t("chatWindow.translating")}
+                        </p>
+                    )}
                     {!m.recalledAt && reactions.length > 0 && (
                         <div className="absolute -bottom-2.5 right-2 z-10 flex items-center gap-0.5 rounded-full border bg-background/95 px-1.5 py-0.5 shadow-sm">
                             {reactions.map(([emoji, ids]) => (

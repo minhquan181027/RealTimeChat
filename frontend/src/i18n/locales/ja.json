@@ -279,6 +279,7 @@
         "copyImage": "画像をコピー",
         "saveImage": "画像を保存",
         "translate": "翻訳",
+        "translating": "翻訳中...",
         "viewOriginal": "原文を表示",
         "recall": "取り消す",
         "recalled": "メッセージを取り消しました",

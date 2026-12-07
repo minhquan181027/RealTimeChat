@@ -1,13 +1,21 @@
-
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
 
-export const callGroq = async (text, to, signal) => {
+export const callGroqBatch = async (text, targetLangs, signal) => {
     const startedAt = Date.now();
 
     if (!process.env.GROQ_API_KEY) {
         throw new Error("Thiếu GROQ_API_KEY");
+    }
+
+    if (!targetLangs?.length) {
+        return { sourceLang: null, translations: {} };
+    }
+
+    // Tạo schema động cho từng ngôn ngữ đích để tận dụng strict: true của Groq
+    const translationProperties = {};
+    for (const lang of targetLangs) {
+        translationProperties[lang] = { type: "string" };
     }
 
     const res = await fetch(GROQ_ENDPOINT, {
@@ -24,7 +32,7 @@ export const callGroq = async (text, to, signal) => {
                     content: `
 You are a professional multilingual chat translator.
 
-Translate the user's message into the requested target language.
+Detect the source language of the user's message and translate it into ALL requested target languages.
 
 Rules:
 - Preserve the original meaning and all important details.
@@ -33,17 +41,18 @@ Rules:
 - Preserve the original tone, emotions, sarcasm and politeness level.
 - Never add, omit or invent information.
 - Avoid literal translations when they sound unnatural.
+- If a target language matches the detected source language, simply copy the original text for that key.
 
 Return valid JSON containing:
-- translation: translated text
-- sourceLang: ISO 639-1 code of the original language
+- sourceLang: ISO 639-1 code of the original language (e.g., "vi", "en", "ja")
+- translations: object mapping each requested target language code to its translated text
 
 Return JSON only.
-                    `,
+                    `.trim(),
                 },
                 {
                     role: "user",
-                    content: `Target language: ${to}\n\nText:\n${text}`,
+                    content: `Target languages: ${targetLangs.join(", ")}\n\nText:\n${text}`,
                 },
             ],
             temperature: 0.2,
@@ -51,19 +60,22 @@ Return JSON only.
             response_format: {
                 type: "json_schema",
                 json_schema: {
-                    name: "translation_result",
+                    name: "batch_translation_result",
                     strict: true,
                     schema: {
                         type: "object",
                         properties: {
-                            translation: {
-                                type: "string",
-                            },
                             sourceLang: {
                                 type: "string",
                             },
+                            translations: {
+                                type: "object",
+                                properties: translationProperties,
+                                required: targetLangs,
+                                additionalProperties: false,
+                            },
                         },
-                        required: ["translation", "sourceLang"],
+                        required: ["sourceLang", "translations"],
                         additionalProperties: false,
                     },
                 },
@@ -91,25 +103,34 @@ Return JSON only.
     }
 
     let parsed;
-
     try {
         parsed = JSON.parse(content);
     } catch {
         throw new Error("Groq trả về JSON không hợp lệ");
     }
 
-    const translatedText = parsed.translation?.trim();
+    const sourceLang = parsed.sourceLang?.trim().toLowerCase() || null;
+    const rawTranslations = parsed.translations || {};
+    const translations = {};
 
-    if (!translatedText) {
-        throw new Error("Groq không trả về bản dịch");
+    for (const lang of targetLangs) {
+        const translatedText = rawTranslations[lang]?.trim();
+        // Bỏ qua nếu rỗng hoặc trùng với ngôn ngữ gốc
+        if (translatedText && lang !== sourceLang) {
+            translations[lang] = translatedText;
+        }
+    }
+
+    if (!Object.keys(translations).length && sourceLang && !targetLangs.includes(sourceLang)) {
+        throw new Error("Groq không trả về bản dịch hợp lệ");
     }
 
     console.log(
-        `⚡ [GROQ API] ${Date.now() - startedAt}ms | ${to} | ${text.length} chars`
+        `⚡ [GROQ API] ${Date.now() - startedAt}ms | [${targetLangs.join(", ")}] | ${text.length} chars`
     );
 
     return {
-        text: translatedText,
-        sourceLang: parsed.sourceLang?.toLowerCase() || null,
+        sourceLang,
+        translations,
     };
 };

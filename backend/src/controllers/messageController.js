@@ -6,8 +6,11 @@ import { randomUUID } from "crypto";
 import cloudinary from 'cloudinary';
 import multer from 'multer';
 import { getIO } from "../socket/index.js";
-import { translateForRecipients } from "../services/translation/translateService.js";
-import { translateText } from "../services/translation/translateService.js";
+import {
+    translateForRecipients,
+    translateText,
+    shouldTranslate,
+} from "../services/translation/translateService.js";
 import {
     deleteOwnedCloudinaryMedia,
     deleteMessageCloudinaryMedia,
@@ -469,34 +472,71 @@ export const reactToMessage = async (req, res) => {
     }
 };
 
+// 3. Thay thế toàn bộ hàm translateMessage bằng bản chuẩn này:
 export const translateMessage = async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.messageId)) {
+            return res.status(400).json({ message: "ID tin nhắn không hợp lệ" });
+        }
+
         const message = await Message.findById(req.params.messageId);
-        if (!message || message.type !== "text" || !message.content?.trim()) {
+        // Chặn dịch nếu tin nhắn không tồn tại, không phải text, rỗng hoặc đã bị thu hồi
+        if (!message || message.recalledAt || message.type !== "text" || !message.content?.trim()) {
             return res.status(404).json({ message: "Tin nhắn không thể dịch" });
         }
 
         const conversation = await Conversation.findById(message.conversationId);
         if (!conversation) return res.status(404).json({ message: "Không tìm thấy cuộc trò chuyện" });
+
         const isMember = conversation.participants.some(
             (p) => p.userId.toString() === req.user._id.toString() && p.status !== "declined"
         );
         if (!isMember) return res.status(403).json({ message: "Bạn không thuộc cuộc trò chuyện này" });
 
         const lang = req.user.language || "vi";
+
+        // Nếu tin nhắn chỉ là link, số, ký tự rác... -> trả về nguyên văn
+        if (!shouldTranslate(message.content)) {
+            return res.status(200).json({
+                conversationId: message.conversationId.toString(),
+                messageId: message._id.toString(),
+                lang,
+                text: message.content,
+                sourceLang: message.sourceLang || null,
+            });
+        }
+
         let existing = message.translations?.get(lang);
+        let sourceLang = message.sourceLang || null;
+
         if (!existing) {
             const result = await translateText(message.content, [lang]);
+            sourceLang = result.sourceLang || sourceLang;
+
+            // Trường hợp ngôn ngữ gốc của tin nhắn trùng với ngôn ngữ user đang cần dịch
+            if (sourceLang === lang) {
+                if (sourceLang && !message.sourceLang) {
+                    await Message.updateOne({ _id: message._id }, { $set: { sourceLang } });
+                }
+                return res.status(200).json({
+                    conversationId: message.conversationId.toString(),
+                    messageId: message._id.toString(),
+                    lang,
+                    text: message.content,
+                    sourceLang,
+                });
+            }
+
             existing = result.translations?.[lang];
             if (!existing) {
                 return res.status(503).json({
-                    message: "Dịch vụ dịch thuật tạm thời không khả dụng. Vui lòng thử lại sau."
+                    message: "Dịch vụ dịch thuật tạm thời không khả dụng. Vui lòng thử lại sau.",
                 });
             }
-            message.translations = message.translations || new Map();
-            message.translations.set(lang, existing);
-            if (result.sourceLang) message.sourceLang = result.sourceLang;
-            await message.save();
+
+            const $set = { [`translations.${lang}`]: existing };
+            if (sourceLang) $set.sourceLang = sourceLang;
+            await Message.updateOne({ _id: message._id }, { $set });
         }
 
         return res.status(200).json({
@@ -504,7 +544,7 @@ export const translateMessage = async (req, res) => {
             messageId: message._id.toString(),
             lang,
             text: existing,
-            sourceLang: message.sourceLang,
+            sourceLang,
         });
     } catch (error) {
         console.error("Lỗi dịch tin nhắn:", error);

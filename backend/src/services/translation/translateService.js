@@ -4,32 +4,25 @@ import { getIO } from "../../socket/index.js";
 import { createHash } from "node:crypto";
 import redis from "../../libs/redis.js";
 import { STATIC_DICTIONARY } from "../../constants/staticDictionary.js";
-import { callGroq } from "./providers/groq.js";
-
-// const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
-
-
-// // Nếu bị Google giới hạn tốc độ (429) thì tạm nghỉ, tránh gọi dồn dập
-// let blockedUntil = 0;
+import { callGroqBatch } from "./providers/groq.js";
 
 const CACHE_TTL = 60 * 60 * 24 * 30; // 30 ngày
+const USER_PREF_TTL = 60 * 60 * 6; // 6 tiếng cache cài đặt user
 
 const createCacheKey = (lang, text) => {
     const normalized = text.trim().toLowerCase().replace(/\s+/g, " ");
     const hash = createHash("sha256").update(normalized).digest("hex");
-    // return `translation:v1:${lang}:${hash}`;
     return `translation:groq:v1:${lang}:${hash}`;
 };
 
-
+const normalizeForStatic = (text) =>
+    text.trim().toLowerCase().replace(/[!?.~,]+$/g, "").replace(/\s+/g, " ");
 
 const saveCachedTranslation = async (lang, text, value) => {
+    if (!redis.isReady) return;
     try {
         const key = createCacheKey(lang, text);
-
-        await redis.set(key, JSON.stringify(value), {
-            EX: CACHE_TTL,
-        });
+        await redis.set(key, JSON.stringify(value), { EX: CACHE_TTL });
     } catch (error) {
         console.error("Redis SET error:", error.message);
     }
@@ -38,6 +31,9 @@ const saveCachedTranslation = async (lang, text, value) => {
 export const shouldTranslate = (text) => {
     if (!text) return false;
     const s = text.trim();
+
+    // [TỐI ƯU 3] Nếu nằm trong từ điển tĩnh (kể cả từ viết tắt như "ok", "ko", "dc") -> Cho phép dịch luôn
+    if (STATIC_DICTIONARY[normalizeForStatic(s)]) return true;
 
     // 1. Độ dài: Quá ngắn hoặc quá dài thì bỏ qua
     if ([...s].length < 2 || s.length > 1000) return false;
@@ -48,55 +44,92 @@ export const shouldTranslate = (text) => {
     // 3. Phải có chứa chữ cái
     if (!/\p{L}/u.test(s)) return false;
 
-    // CHỐNG SPAM KÝ TỰ LẶP LẠI (Ví dụ: "hiiiiii", "aaaaa")
-    // Nếu có bất kỳ ký tự nào lặp lại 4 lần liên tiếp -> Bỏ qua
+    // 4. Chống spam ký tự lặp lại 4 lần liên tiếp
     if (/(.)\1{3,}/u.test(s)) return false;
 
-    // Latin-vowel heuristics below do not apply to Japanese, Korean, Arabic, and other scripts.
+    // Bỏ qua kiểm tra nguyên âm với hệ chữ tượng hình / không phải Latin (Nhật, Hàn, Ả Rập...)
     const hasNonLatinLetter = [...s].some(
         (character) => /\p{L}/u.test(character) && !/\p{Script=Latin}/u.test(character)
     );
     if (hasNonLatinLetter) return true;
 
-    // 🆕 5. CHỐNG GÕ BẬY (Không có nguyên âm)
-    // Tiếng Việt và tiếng Anh bắt buộc phải có nguyên âm. 
-    // Nếu chuỗi toàn phụ âm (như "hj", "sdfg") -> Bỏ qua
+    // 5. Chống gõ bậy (không có nguyên âm)
     const vowelRegex = /[aeiouyàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
     if (!vowelRegex.test(s)) return false;
 
-    // 🆕 6. CHỐNG GÕ BẬY (Tỉ lệ nguyên âm quá thấp)
-    // Ví dụ: "sdadas" có 6 chữ nhưng chỉ có 2 nguyên âm (chiếm 33%) -> Có thể dịch.
-    // Nhưng "sdfgsdfg" dài 8 chữ, có 0 nguyên âm -> Đã bị bắt ở bước 5.
-    // Đoạn này xử lý các chuỗi như "asdfghjk" (chỉ có 1 nguyên âm / 8 chữ)
-    const letters = s.replace(/[^a-zA-ZÀ-ỹ]/g, '');
-    const vowels = s.match(/[aeiouyàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/ig) || [];
-    if (letters.length > 4 && (vowels.length / letters.length) < 0.2) {
-        return false; // Dưới 20% là nguyên âm -> Rác
+    // 6. Chống gõ bậy (tỉ lệ nguyên âm < 20%)
+    const letters = s.replace(/[^a-zA-ZÀ-ỹ]/g, "");
+    const vowels = s.match(/[aeiouyàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/gi) || [];
+    if (letters.length > 4 && vowels.length / letters.length < 0.2) {
+        return false;
     }
 
     return true;
 };
 
-// const callGoogle = async (text, to, signal) => {
-//     const url = `${ENDPOINT}?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
-//     const res = await fetch(url, { signal });
+// [TỐI ƯU 2] Lấy cài đặt user (language, autoTranslate) ưu tiên từ Redis trước khi chạm vào MongoDB
+const getUsersTranslationPrefs = async (userIds) => {
+    if (!userIds.length) return [];
 
-//     if (res.status === 429) {
-//         blockedUntil = Date.now() + 60_000;
-//         throw new Error("Google Translate giới hạn tốc độ (429), tạm nghỉ 60 giây");
-//     }
-//     if (!res.ok) throw new Error(`Google Translate ${res.status}`);
+    const stringIds = userIds.map((id) => id.toString());
+    const prefsMap = new Map();
+    const missingIds = [];
 
-//     const data = await res.json();
-//     // data[0] là các đoạn đã dịch, data[2] là ngôn ngữ nguồn được phát hiện
-//     return {
-//         text: (data[0] || []).map((seg) => seg[0]).join(""),
-//         sourceLang: data[2] || null,
-//     };
-// };
+    if (redis.isReady) {
+        try {
+            const keys = stringIds.map((id) => `user:trans_pref:${id}`);
+            const cached = await redis.mGet(keys);
 
-const normalizeForStatic = (text) =>
-    text.trim().toLowerCase().replace(/[!?.~,]+$/g, "").replace(/\s+/g, " ");
+            stringIds.forEach((id, idx) => {
+                if (cached[idx]) {
+                    prefsMap.set(id, JSON.parse(cached[idx]));
+                } else {
+                    missingIds.push(id);
+                }
+            });
+        } catch (err) {
+            console.error("Redis MGET user prefs error:", err.message);
+            missingIds.push(...stringIds);
+        }
+    } else {
+        missingIds.push(...stringIds);
+    }
+
+    // Query MongoDB cho những user chưa có trong Redis
+    if (missingIds.length) {
+        const dbUsers = await User.find({ _id: { $in: missingIds } })
+            .select("_id language autoTranslate")
+            .lean();
+
+        const pipeline = redis.isReady ? redis.multi() : null;
+
+        dbUsers.forEach((u) => {
+            const id = u._id.toString();
+            const pref = {
+                _id: id,
+                language: u.language || "vi",
+                autoTranslate: u.autoTranslate !== false,
+            };
+            prefsMap.set(id, pref);
+
+            if (pipeline) {
+                pipeline.set(`user:trans_pref:${id}`, JSON.stringify(pref), { EX: USER_PREF_TTL });
+            }
+        });
+
+        if (pipeline) {
+            pipeline.exec().catch((err) => console.error("Redis pipeline user prefs error:", err.message));
+        }
+    }
+
+    return Array.from(prefsMap.values());
+};
+
+// Nhớ gọi hàm này ở API cập nhật Profile/Settings của User khi họ đổi ngôn ngữ hoặc bật/tắt autoTranslate
+export const invalidateUserTranslationPref = async (userId) => {
+    if (!redis.isReady) return;
+    await redis.del(`user:trans_pref:${userId.toString()}`).catch(() => { });
+};
 
 export const translateText = async (text, targets) => {
     const result = {
@@ -104,9 +137,10 @@ export const translateText = async (text, targets) => {
         translations: {},
     };
 
-    if (!targets.length) return result;
+    // [TỐI ƯU 3] Đảm bảo mọi nơi gọi translateText đều được lọc rác
+    if (!targets.length || !shouldTranslate(text)) return result;
 
-    // 0. Kiểm tra từ điển tĩnh trên RAM (0ms - không tốn ping Redis hay Google)
+    // 0. Kiểm tra từ điển tĩnh trên RAM
     const staticKey = normalizeForStatic(text);
     const staticEntry = STATIC_DICTIONARY[staticKey];
     const missingAfterStatic = [];
@@ -115,22 +149,19 @@ export const translateText = async (text, targets) => {
         if (staticEntry && staticEntry[to]) {
             result.sourceLang = staticEntry.sourceLang;
             result.translations[to] = staticEntry[to];
-
             console.log(`⚡ [STATIC HIT] "${text}" -> ${to}`);
         } else {
             missingAfterStatic.push(to);
         }
     }
 
-    // Nếu từ điển tĩnh đã dịch đủ hết các ngôn ngữ cần thiết thì trả về luôn
     if (!missingAfterStatic.length) {
         if (result.sourceLang) delete result.translations[result.sourceLang];
         return result;
     }
 
+    // 1. Kiểm tra Redis bằng mGet
     const missingAfterRedis = [];
-
-    // 1. Kiểm tra Redis bằng mGet cho những ngôn ngữ chưa có trong từ điển tĩnh
     if (redis.isReady) {
         try {
             const keys = missingAfterStatic.map((to) => createCacheKey(to, text));
@@ -155,76 +186,41 @@ export const translateText = async (text, targets) => {
         missingAfterRedis.push(...missingAfterStatic);
     }
 
-    // // 2. Chỉ gọi Google cho những ngôn ngữ cả RAM lẫn Redis đều không có
-    // if (missingAfterRedis.length && Date.now() >= blockedUntil) {
-    //     const ctrl = new AbortController();
-    //     const timer = setTimeout(() => ctrl.abort(), 3000);
-
-    //     try {
-    //         const results = await Promise.all(
-    //             missingAfterRedis.map((to) =>
-    //                 callGoogle(text, to, ctrl.signal).then((r) => ({ to, ...r }))
-    //             )
-    //         );
-
-    //         // 3. Lưu đồng thời các bản dịch mới vào Redis
-    //         await Promise.all(
-    //             results.map((r) => {
-    //                 result.sourceLang = r.sourceLang || result.sourceLang;
-    //                 result.translations[r.to] = r.text;
-
-    //                 return saveCachedTranslation(r.to, text, {
-    //                     text: r.text,
-    //                     sourceLang: r.sourceLang,
-    //                 });
-    //             })
-    //         );
-    //         console.log(`🌐 [GOOGLE API] "${text}" -> ${missingAfterRedis.join(", ")}`);
-    //     } catch (err) {
-    //         console.error("Lỗi gọi Google Translate:", err.message);
-    //     } finally {
-    //         clearTimeout(timer);
-    //     }
-    // }
-
+    // 2. [TỐI ƯU 4] Gọi Groq 1 lần duy nhất cho tất cả ngôn ngữ còn thiếu (Batch JSON)
     if (missingAfterRedis.length) {
         const ctrl = new AbortController();
         const startedAt = Date.now();
         const timer = setTimeout(() => ctrl.abort(), 10_000);
 
         try {
-            const results = await Promise.all(
-                missingAfterRedis.map((to) =>
-                    callGroq(text, to, ctrl.signal).then((r) => ({
-                        to,
-                        ...r,
-                    }))
-                )
-            );
+            const batchRes = await callGroqBatch(text, missingAfterRedis, ctrl.signal);
+            result.sourceLang = batchRes.sourceLang || result.sourceLang;
 
-            await Promise.all(
-                results.map((r) => {
-                    result.sourceLang = r.sourceLang || result.sourceLang;
-                    result.translations[r.to] = r.text;
+            const cachePromises = [];
+            for (const to of missingAfterRedis) {
+                const translatedText = batchRes.translations?.[to];
+                if (translatedText) {
+                    result.translations[to] = translatedText;
+                    cachePromises.push(
+                        saveCachedTranslation(to, text, {
+                            text: translatedText,
+                            sourceLang: result.sourceLang,
+                        })
+                    );
+                }
+            }
 
-                    return saveCachedTranslation(r.to, text, {
-                        text: r.text,
-                        sourceLang: r.sourceLang,
-                    });
-                })
-            );
-
-            console.log(
-                `⚡ [GROQ TOTAL] ${Date.now() - startedAt}ms`
-            );
+            // Dùng allSettled để lưu cache không bao giờ làm sập luồng chính
+            await Promise.allSettled(cachePromises);
+            console.log(`⚡ [GROQ BATCH] (${missingAfterRedis.join(",")}) ${Date.now() - startedAt}ms`);
         } catch (err) {
-            console.error("Lỗi gọi Groq:", err.message);
+            console.error("Lỗi gọi Groq Batch:", err.message);
         } finally {
             clearTimeout(timer);
         }
     }
 
-    // Bỏ qua nếu ngôn ngữ đích trùng với ngôn ngữ gốc của tin nhắn
+    // Bỏ qua nếu ngôn ngữ đích trùng với ngôn ngữ thực tế của tin nhắn
     if (result.sourceLang) {
         delete result.translations[result.sourceLang];
     }
@@ -238,19 +234,20 @@ export const translateForRecipients = async (conversation, message, sender) => {
         if (message.type !== "text" || !shouldTranslate(message.content)) return;
 
         const senderId = sender._id.toString();
-        const senderLang = sender.language || "vi";
-
         const ids = conversation.participants
             .filter((p) => p.userId.toString() !== senderId && p.status !== "declined")
             .map((p) => p.userId);
 
-        const users = await User.find({ _id: { $in: ids } }).select("_id language autoTranslate");
-        const wanted = users.filter(
-            (u) => u.autoTranslate !== false && (u.language || "vi") !== senderLang
-        );
+        if (!ids.length) return;
 
-        // Gom theo ngôn ngữ: mỗi ngôn ngữ chỉ dịch một lần dù có nhiều người nhận
-        const targets = [...new Set(wanted.map((u) => u.language || "vi"))];
+        // [TỐI ƯU 2] Lấy pref từ Redis/DB
+        const users = await getUsersTranslationPrefs(ids);
+
+        // [TỐI ƯU 1] Bỏ điều kiện (u.language !== senderLang) để xử lý trường hợp
+        // user người Việt nhưng lại gõ tin nhắn bằng tiếng Anh/Nhật...
+        const wanted = users.filter((u) => u.autoTranslate);
+
+        const targets = [...new Set(wanted.map((u) => u.language))];
         if (!targets.length) return;
 
         const { sourceLang, translations } = await translateText(message.content, targets);
@@ -259,18 +256,25 @@ export const translateForRecipients = async (conversation, message, sender) => {
 
         const $set = {};
         if (sourceLang) $set.sourceLang = sourceLang;
-        langs.forEach((l) => { $set[`translations.${l}`] = translations[l]; });
+        langs.forEach((l) => {
+            $set[`translations.${l}`] = translations[l];
+        });
         await Message.updateOne({ _id: message._id }, { $set });
 
         const io = getIO();
         wanted.forEach((u) => {
-            const lang = u.language || "vi";
-            if (!translations[lang]) return;
-            io.to(u._id.toString()).emit("message_translated", {
+            const translatedText = translations[u.language];
+            if (!translatedText) return;
+
+            // [TỐI ƯU 5] Chỉ emit socket nếu user đang có kết nối (online trong room)
+            const room = io.sockets.adapter.rooms.get(u._id);
+            if (!room || room.size === 0) return;
+
+            io.to(u._id).emit("message_translated", {
                 conversationId: conversation._id.toString(),
                 messageId: message._id.toString(),
-                lang,
-                text: translations[lang],
+                lang: u.language,
+                text: translatedText,
                 sourceLang,
             });
         });

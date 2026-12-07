@@ -179,15 +179,25 @@ const ChatAppPage = () => {
             const prevMessage = rawMessages[index - 1];
             const prevDate = prevMessage ? new Date(prevMessage.createdAt) : null;
             const dividerText = getMessageDivider(currentDate, prevDate);
+            const targetLanguage = (currentUser?.language || "vi").split("-")[0].toLowerCase();
+            const sourceLanguage = m.sourceLang?.split("-")[0].toLowerCase();
+            const translation =
+                !isMine && currentUser?.autoTranslate !== false
+                    ? m.translations?.[currentUser?.language || "vi"] || null
+                    : null;
 
             return {
                 id: m._id,
                 mine: isMine,
                 text: m.content || "",
-                translation:
-                    !isMine && currentUser?.autoTranslate !== false
-                        ? m.translations?.[currentUser?.language || "vi"] || null
-                        : null,
+                translation,
+                translationPending:
+                    !isMine &&
+                    currentUser?.autoTranslate !== false &&
+                    m.type === "text" &&
+                    !!m.content &&
+                    !translation &&
+                    (!sourceLanguage || sourceLanguage !== targetLanguage),
                 imgURL: m.imgURL || null,
                 audioURL: m.audioURL || m.uploadedAudioURL || null,
                 audioDuration: m.audioDuration || 0,

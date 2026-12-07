@@ -3,6 +3,7 @@ import Friend from "../models/Friend.js";
 import FriendRequest from "../models/FriendRequest.js";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
+import { invalidateUserTranslationPref } from "../services/translation/translateService.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -241,6 +242,12 @@ export const updateProfile = async (req, res) => {
         const user = await User.findByIdAndUpdate(req.user._id, update, { returnDocument: "after" })
             .select("-hashedPassword")
             .lean();
+
+        if (language !== undefined || autoTranslate !== undefined) {
+            await invalidateUserTranslationPref(req.user._id);
+        }
+
+        return res.status(200).json({ user });
 
         return res.status(200).json({ user });
     } catch (error) {

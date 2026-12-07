@@ -22,19 +22,24 @@ export const callGroq = async (text, to, signal) => {
                 {
                     role: "system",
                     content: `
-      You are a professional translation engine.
+You are a professional multilingual chat translator.
 
-      Translate the user's text into the requested target language.
+Translate the user's message into the requested target language.
 
-      Detect the source language.
+Rules:
+- Preserve the original meaning and all important details.
+- Understand slang, abbreviations, texting language and context.
+- Use natural, conversational language like a native speaker.
+- Preserve the original tone, emotions, sarcasm and politeness level.
+- Never add, omit or invent information.
+- Avoid literal translations when they sound unnatural.
 
-      Return:
-      - translation: the translated text
-      - sourceLang: ISO 639-1 language code of the source language
+Return valid JSON containing:
+- translation: translated text
+- sourceLang: ISO 639-1 code of the original language
 
-      Do not explain.
-      Do not add comments.
-    `,
+Return JSON only.
+                    `,
                 },
                 {
                     role: "user",
@@ -73,7 +78,13 @@ export const callGroq = async (text, to, signal) => {
     }
 
     const data = await res.json();
-    const content = data.choices?.[0]?.message?.content;
+    const choice = data.choices?.[0];
+
+    if (choice?.finish_reason === "length") {
+        throw new Error("Groq hết token đầu ra, bản dịch có thể bị cắt.");
+    }
+
+    const content = choice?.message?.content;
 
     if (!content) {
         throw new Error("Groq trả về nội dung rỗng");

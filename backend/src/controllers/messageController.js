@@ -6,8 +6,8 @@ import { randomUUID } from "crypto";
 import cloudinary from 'cloudinary';
 import multer from 'multer';
 import { getIO } from "../socket/index.js";
-import { translateForRecipients } from "../services/translateService.js";
-import { translateText } from "../services/translateService.js";
+import { translateForRecipients } from "../services/translation/translateService.js";
+import { translateText } from "../services/translation/translateService.js";
 import {
     deleteOwnedCloudinaryMedia,
     deleteMessageCloudinaryMedia,

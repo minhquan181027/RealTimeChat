@@ -1,22 +1,24 @@
-import Message from "../models/Message.js";
-import User from "../models/User.js";
-import { getIO } from "../socket/index.js";
+import Message from "../../models/Message.js";
+import User from "../../models/User.js";
+import { getIO } from "../../socket/index.js";
 import { createHash } from "node:crypto";
-import redis from "../libs/redis.js";
-import { STATIC_DICTIONARY } from "../constants/staticDictionary.js";
+import redis from "../../libs/redis.js";
+import { STATIC_DICTIONARY } from "../../constants/staticDictionary.js";
+import { callGroq } from "./providers/groq.js";
 
-const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
+// const ENDPOINT = "https://translate.googleapis.com/translate_a/single";
 
 
-// Nếu bị Google giới hạn tốc độ (429) thì tạm nghỉ, tránh gọi dồn dập
-let blockedUntil = 0;
+// // Nếu bị Google giới hạn tốc độ (429) thì tạm nghỉ, tránh gọi dồn dập
+// let blockedUntil = 0;
 
 const CACHE_TTL = 60 * 60 * 24 * 30; // 30 ngày
 
 const createCacheKey = (lang, text) => {
     const normalized = text.trim().toLowerCase().replace(/\s+/g, " ");
     const hash = createHash("sha256").update(normalized).digest("hex");
-    return `translation:v1:${lang}:${hash}`;
+    // return `translation:v1:${lang}:${hash}`;
+    return `translation:groq:v1:${lang}:${hash}`;
 };
 
 
@@ -75,23 +77,23 @@ export const shouldTranslate = (text) => {
     return true;
 };
 
-const callGoogle = async (text, to, signal) => {
-    const url = `${ENDPOINT}?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
-    const res = await fetch(url, { signal });
+// const callGoogle = async (text, to, signal) => {
+//     const url = `${ENDPOINT}?client=gtx&sl=auto&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(text)}`;
+//     const res = await fetch(url, { signal });
 
-    if (res.status === 429) {
-        blockedUntil = Date.now() + 60_000;
-        throw new Error("Google Translate giới hạn tốc độ (429), tạm nghỉ 60 giây");
-    }
-    if (!res.ok) throw new Error(`Google Translate ${res.status}`);
+//     if (res.status === 429) {
+//         blockedUntil = Date.now() + 60_000;
+//         throw new Error("Google Translate giới hạn tốc độ (429), tạm nghỉ 60 giây");
+//     }
+//     if (!res.ok) throw new Error(`Google Translate ${res.status}`);
 
-    const data = await res.json();
-    // data[0] là các đoạn đã dịch, data[2] là ngôn ngữ nguồn được phát hiện
-    return {
-        text: (data[0] || []).map((seg) => seg[0]).join(""),
-        sourceLang: data[2] || null,
-    };
-};
+//     const data = await res.json();
+//     // data[0] là các đoạn đã dịch, data[2] là ngôn ngữ nguồn được phát hiện
+//     return {
+//         text: (data[0] || []).map((seg) => seg[0]).join(""),
+//         sourceLang: data[2] || null,
+//     };
+// };
 
 const normalizeForStatic = (text) =>
     text.trim().toLowerCase().replace(/[!?.~,]+$/g, "").replace(/\s+/g, " ");
@@ -153,19 +155,53 @@ export const translateText = async (text, targets) => {
         missingAfterRedis.push(...missingAfterStatic);
     }
 
-    // 2. Chỉ gọi Google cho những ngôn ngữ cả RAM lẫn Redis đều không có
-    if (missingAfterRedis.length && Date.now() >= blockedUntil) {
+    // // 2. Chỉ gọi Google cho những ngôn ngữ cả RAM lẫn Redis đều không có
+    // if (missingAfterRedis.length && Date.now() >= blockedUntil) {
+    //     const ctrl = new AbortController();
+    //     const timer = setTimeout(() => ctrl.abort(), 3000);
+
+    //     try {
+    //         const results = await Promise.all(
+    //             missingAfterRedis.map((to) =>
+    //                 callGoogle(text, to, ctrl.signal).then((r) => ({ to, ...r }))
+    //             )
+    //         );
+
+    //         // 3. Lưu đồng thời các bản dịch mới vào Redis
+    //         await Promise.all(
+    //             results.map((r) => {
+    //                 result.sourceLang = r.sourceLang || result.sourceLang;
+    //                 result.translations[r.to] = r.text;
+
+    //                 return saveCachedTranslation(r.to, text, {
+    //                     text: r.text,
+    //                     sourceLang: r.sourceLang,
+    //                 });
+    //             })
+    //         );
+    //         console.log(`🌐 [GOOGLE API] "${text}" -> ${missingAfterRedis.join(", ")}`);
+    //     } catch (err) {
+    //         console.error("Lỗi gọi Google Translate:", err.message);
+    //     } finally {
+    //         clearTimeout(timer);
+    //     }
+    // }
+
+    if (missingAfterRedis.length) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 3000);
+        const startedAt = Date.now();
+        const timer = setTimeout(() => ctrl.abort(), 10_000);
 
         try {
             const results = await Promise.all(
                 missingAfterRedis.map((to) =>
-                    callGoogle(text, to, ctrl.signal).then((r) => ({ to, ...r }))
+                    callGroq(text, to, ctrl.signal).then((r) => ({
+                        to,
+                        ...r,
+                    }))
                 )
             );
 
-            // 3. Lưu đồng thời các bản dịch mới vào Redis
             await Promise.all(
                 results.map((r) => {
                     result.sourceLang = r.sourceLang || result.sourceLang;
@@ -177,9 +213,12 @@ export const translateText = async (text, targets) => {
                     });
                 })
             );
-            console.log(`🌐 [GOOGLE API] "${text}" -> ${missingAfterRedis.join(", ")}`);
+
+            console.log(
+                `⚡ [GROQ TOTAL] ${Date.now() - startedAt}ms`
+            );
         } catch (err) {
-            console.error("Lỗi gọi Google Translate:", err.message);
+            console.error("Lỗi gọi Groq:", err.message);
         } finally {
             clearTimeout(timer);
         }

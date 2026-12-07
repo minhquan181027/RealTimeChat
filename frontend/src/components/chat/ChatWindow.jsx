@@ -1,6 +1,6 @@
 // src/components/chat/ChatWindow.jsx
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
-import { LoaderCircle, MessageSquare, UserPlus, X } from "lucide-react";
+import { LoaderCircle, MessageSquare, UserPlus, X, Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import ChatInput from "./ChatInput";
@@ -11,13 +11,15 @@ import DirectInfoPanel from "./DirectInfoPanel";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useChatStore } from "@/stores/useChatStore";
+import { chatService } from "@/services/chatService";
 import { fetchGiphyGifsByIds } from "@/services/giphyService";
 import { toast } from "sonner";
+
 
 const SCROLL_THRESHOLD = 80;
 
 const ChatWindow = ({
-    chat, messages, onBack, onTyping, onSend, onRetry, onUpload, onSendAudio, onAccept, onDecline,
+    chat, initialUnreadCount = 0, messages, onBack, onTyping, onSend, onRetry, onUpload, onSendAudio, onAccept, onDecline,
     onSendGif,
     sending, uploading, onLoadMore, hasMore, loading,
     friendStatus, onSendFriend, onAcceptFriend, onAvatarClick, onCallAgain, onMemberClick, onLeaveGroup, onRemoveMember,
@@ -38,6 +40,33 @@ const ChatWindow = ({
     const requestedGifIdsRef = useRef(new Set());
 
     const currentUser = useAuthStore((state) => state.user);
+
+    // xử lý tóm tắt cuộc trò chuyện
+    const [unreadSnapshot, setUnreadSnapshot] = useState(initialUnreadCount);
+    const [summaryData, setSummaryData] = useState(null);
+    const [summarizing, setSummarizing] = useState(false);
+
+    useEffect(() => {
+        if (initialUnreadCount > 0) {
+            setUnreadSnapshot(initialUnreadCount);
+        }
+    }, [initialUnreadCount]);
+
+    const handleSummarize = async (limit = 50) => {
+        if (!chat?.id || summarizing) return;
+
+        setSummarizing(true);
+        try {
+            const data = await chatService.summarizeConversation(chat.id, limit);
+            setSummaryData(data);
+        } catch (error) {
+            console.error("Lỗi tóm tắt cuộc trò chuyện:", error);
+            toast.error(error.response?.data?.message || "Không thể tóm tắt tin nhắn lúc này");
+        } finally {
+            setSummarizing(false);
+        }
+    };
+
 
     const typingMap = useChatStore((s) => s.typing[chat?.id]);
     const typingUsers = Object.entries(typingMap || {}).map(([userId, value]) => ({
@@ -88,6 +117,8 @@ const ChatWindow = ({
             listRef.current.scrollTop = listRef.current.scrollHeight;
         }
     }, []);
+
+
 
     // 1) Load more khi gần top
     useEffect(() => {
@@ -175,6 +206,69 @@ const ChatWindow = ({
                     onToggleInfo={() => setInfoOpen((v) => !v)}
                     directBlockStatus={directBlockStatus}
                 />
+
+                {/* Banner tóm tắt tin nhắn trôi (hiện khi lúc vào có >= 15 tin chưa đọc hoặc đã bấm tóm tắt) */}
+                {(unreadSnapshot >= 15 || summaryData || summarizing) && (
+                    <div className="border-b bg-primary/5 px-4 py-2.5 text-sm">
+                        {!summaryData && !summarizing && (
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2 text-foreground">
+                                    <Sparkles className="size-4 shrink-0 text-primary" />
+                                    <span>
+                                        Bạn đã bỏ lỡ <strong>{unreadSnapshot}</strong> tin nhắn trong cuộc trò chuyện này.
+                                    </span>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        className="h-7 text-xs"
+                                        onClick={() => handleSummarize(Math.min(unreadSnapshot, 100))}
+                                    >
+                                        Tóm tắt nhanh
+                                    </Button>
+                                    <button
+                                        onClick={() => setUnreadSnapshot(0)}
+                                        className="rounded-md p-1 text-muted-foreground hover:bg-muted"
+                                        title="Đóng"
+                                    >
+                                        <X className="size-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {summarizing && (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <LoaderCircle className="size-4 animate-spin text-primary" />
+                                <span>AI đang đọc và tóm tắt {unreadSnapshot} tin nhắn...</span>
+                            </div>
+                        )}
+
+                        {summaryData && (
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                                        <Sparkles className="size-3.5" />
+                                        Tóm tắt {summaryData.count} tin nhắn vừa qua
+                                    </span>
+                                    <button
+                                        onClick={() => {
+                                            setSummaryData(null);
+                                            setUnreadSnapshot(0);
+                                        }}
+                                        className="rounded-md p-0.5 text-muted-foreground hover:bg-muted"
+                                    >
+                                        <X className="size-4" />
+                                    </button>
+                                </div>
+                                <div className="whitespace-pre-line text-xs leading-relaxed text-foreground/90">
+                                    {summaryData.summary}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {!isDirectBlocked && (friendStatus === "none" || friendStatus === "sent" || friendStatus === "received") && (
                     <div className="flex items-center justify-between gap-3 border-b bg-background px-4 py-2.5">

@@ -5,6 +5,10 @@ import User from "../models/User.js";
 import { getIO, invalidateMembers } from "../socket/index.js";
 import { areUsersBlocked, findNonFriendIds } from "../middlewares/friendMiddleware.js";
 import { deleteMessageCloudinaryMedia } from "../services/cloudinaryMediaService.js";
+import redis from "../libs/redis.js";
+
+const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
 
 const USER_FIELDS = "_id displayName avatarUrl lastActiveAt";
 const PARTICIPANT_FIELDS = `${USER_FIELDS} username`;
@@ -728,6 +732,118 @@ export const setGroupDeputyAdmin = async (req, res) => {
     } catch (error) {
         console.error("Lỗi cập nhật phó quản trị viên:", error);
         return res.status(500).json({ message: "Lỗi hệ thống" });
+    }
+};
+
+export const summarizeConversation = async (req, res) => {
+    try {
+        const { conversationId } = req.params;
+        const userId = req.user._id;
+        const userLang = req.user.language || "vi";
+        const limit = Math.min(Math.max(Number(req.body?.limit) || 50, 5), 100);
+
+        if (!mongoose.isValidObjectId(conversationId)) {
+            return res.status(400).json({ message: "conversationId không hợp lệ" });
+        }
+
+        const conversation = await Conversation.findById(conversationId).lean();
+        if (!conversation) {
+            return res.status(404).json({ message: "Không tìm thấy cuộc trò chuyện" });
+        }
+
+        const isMember = conversation.participants.some(
+            (p) => p.userId.toString() === userId.toString() && p.status !== "declined"
+        );
+        if (!isMember) {
+            return res.status(403).json({ message: "Bạn không thuộc cuộc trò chuyện này" });
+        }
+
+        // Lấy N tin nhắn văn bản gần nhất chưa bị thu hồi
+        const recentMessages = await Message.find({
+            conversationId,
+            type: "text",
+            recalledAt: null,
+            content: { $exists: true, $ne: "" },
+        })
+            .sort({ createdAt: -1 })
+            .limit(limit)
+            .populate("senderId", "displayName")
+            .lean();
+
+        if (recentMessages.length < 3) {
+            return res.status(400).json({ message: "Chưa đủ tin nhắn văn bản để tóm tắt." });
+        }
+
+        // Đảo ngược lại cho đúng thứ tự thời gian từ cũ -> mới
+        recentMessages.reverse();
+
+        const latestMsgId = recentMessages[recentMessages.length - 1]._id.toString();
+        const cacheKey = `summary:v1:${conversationId}:${latestMsgId}:${limit}:${userLang}`;
+
+        // 1. Kiểm tra Redis cache trước
+        if (redis.isReady) {
+            const cached = await redis.get(cacheKey).catch(() => null);
+            if (cached) {
+                return res.status(200).json(JSON.parse(cached));
+            }
+        }
+
+        // 2. Format nội dung hội thoại gửi cho Groq
+        const transcript = recentMessages
+            .map((m) => `${m.senderId?.displayName || "User"}: ${m.content.trim()}`)
+            .join("\n");
+
+        const langNameMap = { vi: "Vietnamese", en: "English", ja: "Japanese" };
+        const targetLangName = langNameMap[userLang] || "Vietnamese";
+
+        const groqRes = await fetch(GROQ_ENDPOINT, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                model: GROQ_MODEL,
+                temperature: 0.3,
+                max_tokens: 600,
+                messages: [
+                    {
+                        role: "system",
+                        content: `You are a helpful chat assistant. Summarize the following chat conversation in ${targetLangName} into 3 to 5 concise bullet points (using "• "). Highlight key topics, decisions, and action items. Keep it brief, natural, and easy to scan.`,
+                    },
+                    {
+                        role: "user",
+                        content: transcript,
+                    },
+                ],
+            }),
+        });
+
+        if (!groqRes.ok) {
+            throw new Error(`Groq API ${groqRes.status}`);
+        }
+
+        const data = await groqRes.json();
+        const summary = data.choices?.[0]?.message?.content?.trim();
+
+        if (!summary) {
+            throw new Error("Không nhận được nội dung tóm tắt từ AI");
+        }
+
+        const payload = {
+            summary,
+            count: recentMessages.length,
+        };
+
+        // Lưu cache Redis 30 phút
+        if (redis.isReady) {
+            await redis.set(cacheKey, JSON.stringify(payload), { EX: 60 * 30 }).catch(() => { });
+        }
+
+        return res.status(200).json(payload);
+    } catch (error) {
+        console.error("Lỗi summarizeConversation:", error);
+        return res.status(500).json({ message: "Không thể tóm tắt cuộc trò chuyện lúc này" });
     }
 };
 

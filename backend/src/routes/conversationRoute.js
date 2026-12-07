@@ -8,7 +8,8 @@ import {
     addMembers,
     leaveGroup,
     removeGroupMember,
-    setGroupDeputyAdmin
+    setGroupDeputyAdmin,
+    summarizeConversation
 } from '../controllers/conversationController.js'
 
 
@@ -24,4 +25,5 @@ router.post("/:conversationId/members", addMembers);
 router.delete("/:conversationId/members/:memberId", removeGroupMember);
 router.put("/:conversationId/deputy-admin", setGroupDeputyAdmin);
 router.post("/:conversationId/leave", leaveGroup);
+router.post("/:conversationId/summarize", summarizeConversation);
 export default router;

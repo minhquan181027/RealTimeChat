@@ -45,6 +45,8 @@ const ChatAppPage = () => {
     const socket = useSocketStore((s) => s.socket);
     const startOutgoingCall = useCallStore((s) => s.startOutgoingCall);
 
+    const [unreadSnapshot, setUnreadSnapshot] = useState(0);
+
     const { t, i18n } = useTranslation();
 
     useEffect(() => {
@@ -60,8 +62,17 @@ const ChatAppPage = () => {
         useChatStore.getState().setActiveConversationId(activeId);
 
         if (activeId) {
-            // markChatAsRead trong store tự bỏ qua nếu cuộc trò chuyện đang pending
+            const myId = useAuthStore.getState().user?._id?.toString();
+            const targetConv = useChatStore.getState().conversations.find(
+                (c) => c._id?.toString() === activeId.toString()
+            );
+            // Lấy số tin chưa đọc TRƯỚC KHI markChatAsRead reset về 0
+            const count = targetConv?.unreadCounts?.[myId] ?? targetConv?.unread ?? 0;
+            setUnreadSnapshot(count);
+
             useChatStore.getState().markChatAsRead(activeId);
+        } else {
+            setUnreadSnapshot(0);
         }
     }, [activeId]);
 
@@ -595,6 +606,7 @@ const ChatAppPage = () => {
                         <ChatWindow
                             key={activeId ?? (draftUser ? `draft-${draftUser._id}` : "empty")}
                             chat={activeChat}
+                            initialUnreadCount={unreadSnapshot}
                             messages={chatMessages}
                             onBack={handleBack}
                             onTyping={handleTyping}

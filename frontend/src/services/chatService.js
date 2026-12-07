@@ -111,4 +111,9 @@ export const chatService = {
         const res = await api.post(`/message/${messageId}/translate`);
         return res.data;
     },
+
+    summarizeConversation: async (conversationId, limit = 50) => {
+        const res = await api.post(`/conversation/${conversationId}/summarize`, { limit });
+        return res.data; // { summary, count }
+    },
 }

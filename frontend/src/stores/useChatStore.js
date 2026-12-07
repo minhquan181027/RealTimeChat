@@ -452,7 +452,7 @@ export const useChatStore = create(
                             conversationId,
                             conversationMessages.map((message) =>
                                 message.meta?.action === "caro_invite" &&
-                                message.meta.roomId === roomId
+                                    message.meta.roomId === roomId
                                     ? { ...message, meta: { ...message.meta, status } }
                                     : message
                             ),
@@ -507,6 +507,7 @@ export const useChatStore = create(
                     console.error("Lỗi markAsRead:", error);
                 }
             },
+
             acceptConversation: async (conversationId) => {
                 try {
                     await chatService.acceptConversation(conversationId);

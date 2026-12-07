@@ -488,7 +488,11 @@ export const translateMessage = async (req, res) => {
         if (!existing) {
             const result = await translateText(message.content, [lang]);
             existing = result.translations?.[lang];
-            if (!existing) return res.status(502).json({ message: "Không thể dịch tin nhắn" });
+            if (!existing) {
+                return res.status(503).json({
+                    message: "Dịch vụ dịch thuật tạm thời không khả dụng. Vui lòng thử lại sau."
+                });
+            }
             message.translations = message.translations || new Map();
             message.translations.set(lang, existing);
             if (result.sourceLang) message.sourceLang = result.sourceLang;

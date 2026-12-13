@@ -597,7 +597,7 @@ const MessageItem = React.memo(({
                             </>
                         )}
                     </div>
-                    {!m.recalledAt && m.translationPending && !translationPendingTimedOut && (
+                    {!m.recalledAt && m.translationPending && !translationPendingTimedOut && !isOnlyEmoji && (
                         <p role="status" className="mt-1 px-2 text-[11px] text-muted-foreground/70">
                             {t("chatWindow.translating")}
                         </p>

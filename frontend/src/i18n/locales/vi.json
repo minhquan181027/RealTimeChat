@@ -103,6 +103,18 @@
         "blocking": "Đang chặn...",
         "loadingStatus": "Đang tải trạng thái chặn..."
     },
+    "theme": {
+        "title": "Chủ đề",
+        "select": "Chọn",
+        "updateFailed": "Không thể cập nhật chủ đề",
+        "categories": {
+            "all": "Tất cả",
+            "default": "Mặc định",
+            "space": "Không gian",
+            "nature": "Thiên nhiên",
+            "dream": "Mơ mộng"
+        }
+    },
     "typing": {
         "one": "Đang soạn tin...",
         "named": "{{name}} đang soạn tin...",
@@ -325,7 +337,13 @@
         "downloadFailed": "Không thể tải hình ảnh",
         "recallFailed": "Không thể thu hồi tin nhắn",
         "reactionFailed": "Không thể thả biểu tượng cảm xúc",
-        "translateFailed": "Không thể dịch tin nhắn"
+        "translateFailed": "Không thể dịch tin nhắn",
+        "summaryMissed": "Bạn đã bỏ lỡ {{count}} tin nhắn trong cuộc trò chuyện này.",
+        "summaryQuick": "Tóm tắt nhanh",
+        "summaryLoading": "AI đang đọc và tóm tắt {{count}} tin nhắn...",
+        "summaryTitle": "Tóm tắt {{count}} tin nhắn vừa qua",
+        "summaryFailed": "Không thể tóm tắt tin nhắn lúc này",
+        "closeSummary": "Đóng"
     },
     "header": {
         "members": "{{n}} thành viên",

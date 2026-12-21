@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useSocketStore } from "@/stores/useSocketStore";
 import { useFriendStore } from "@/stores/useFriendStore";
 import { getMessageDivider } from "@/utils/date";
+import { resolveAvatarUrl } from "@/utils/avatar";
 import { toast } from "sonner";
 import ProfileDialog from "@/components/chat/ProfileDialog";
 import { useCallStore } from "@/stores/useCallStore";
@@ -104,7 +105,7 @@ const ChatAppPage = () => {
                 id: null,
                 name,
                 avatar:
-                    draftUser.avatarUrl ||
+                    resolveAvatarUrl(draftUser.avatarUrl) ||
                     `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
                 isOnline: onlineUsers.includes(draftUser._id.toString()),
                 lastActiveAt: null,
@@ -125,7 +126,7 @@ const ChatAppPage = () => {
 
         if (activeConversation.type === "group") {
             name = activeConversation.group?.name || t("chatList.unnamedGroup");
-            avatar = activeConversation.group?.avatarUrl ||
+            avatar = resolveAvatarUrl(activeConversation.group?.avatarUrl) ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
         } else {
             const otherParticipant = activeConversation.participants.find((p) => {
@@ -135,7 +136,7 @@ const ChatAppPage = () => {
 
             const directUser = otherParticipant?.userId || otherParticipant;
             name = directUser?.displayName || t("chatList.hiddenUser");
-            avatar = directUser?.avatarUrl ||
+            avatar = resolveAvatarUrl(directUser?.avatarUrl) ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
 
             otherUserId = directUser?._id?.toString();
@@ -153,6 +154,7 @@ const ChatAppPage = () => {
             participants: activeConversation.participants,
             myStatus: activeConversation.myStatus || "accepted",
             otherUserId,
+            themeId: activeConversation.themeId || "default",
         };
     }, [activeConversation, draftUser, currentUser, onlineUsers]);
 
@@ -219,7 +221,7 @@ const ChatAppPage = () => {
                 senderId: m.senderId?._id?.toString(),
                 type: m.type,
                 senderAvatar:
-                    m.senderId?.avatarUrl ||
+                    resolveAvatarUrl(m.senderId?.avatarUrl) ||
                     `https://ui-avatars.com/api/?name=${encodeURIComponent(m.senderId?.displayName || "U")}&background=random`,
                 reactions: m.reactions || {},
                 recalledAt: m.recalledAt || null,

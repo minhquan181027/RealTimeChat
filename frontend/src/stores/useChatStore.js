@@ -51,6 +51,30 @@ export const useChatStore = create(
                 }
             },
 
+            applyConversationTheme: ({ conversationId, themeId }) => {
+                set((state) => ({
+                    conversations: state.conversations.map((conversation) =>
+                        conversation._id?.toString() === conversationId?.toString()
+                            ? { ...conversation, themeId }
+                            : conversation
+                    ),
+                }));
+            },
+
+            setConversationTheme: async (conversationId, themeId) => {
+                try {
+                    const { conversation } = await chatService.setConversationTheme(conversationId, themeId);
+                    get().applyConversationTheme({
+                        conversationId: conversation._id,
+                        themeId: conversation.themeId,
+                    });
+                    return true;
+                } catch (error) {
+                    toast.error(error.response?.data?.message || i18n.t("theme.updateFailed"));
+                    return false;
+                }
+            },
+
             // ==================== FETCH MESSAGES ====================
             fetchMessages: async (conversationId, cursor = null) => {
                 if (!cursor && get().cursors[conversationId] !== undefined) return;

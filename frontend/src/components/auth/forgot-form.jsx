@@ -195,7 +195,7 @@ export function ForgotPasswordForm({ className, ...props }) {
 
                         <div className="flex flex-col items-center text-center gap-2 mb-6">
                             <Link to="/" className="mx-auto block w-fit transition-transform hover:scale-105">
-                                <img src="/logomessage.png" alt="Logo" className="h-20 w-auto" />
+                                <img src="/imgs/logomessage.png" alt="Logo" className="h-20 w-auto" />
                             </Link>
                             <h1 className="text-2xl font-bold tracking-tight">
                                 {step === 1 && "Quên mật khẩu"}
@@ -398,7 +398,7 @@ export function ForgotPasswordForm({ className, ...props }) {
 
                     {/* SỬA Ở ĐÂY: Thêm min-h-[500px] để ảnh không bị xẹp */}
                     <div className="relative hidden bg-muted md:block min-h-[500px]">
-                        <img src="/placeholder.png" alt="Minh họa quên mật khẩu" className="absolute inset-0 h-full w-full object-cover" />
+                        <img src="/imgs/placeholder.png" alt="Minh họa quên mật khẩu" className="absolute inset-0 h-full w-full object-cover" />
                     </div>
                 </CardContent>
             </Card>

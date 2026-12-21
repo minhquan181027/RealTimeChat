@@ -85,7 +85,7 @@ export function SignInForm({ className, ...props }) {
                             {/* Header */}
                             <div className="flex flex-col items-center text-center gap-2 mb-2">
                                 <a href="/" className="mx-auto block w-fit transition-transform hover:scale-150">
-                                    <img src="/logomessage.png" alt="Logo" className="h-20 w-auto" />
+                                    <img src="/imgs/logomessage.png" alt="Logo" className="h-20 w-auto" />
                                 </a>
 
                                 <h1 className="text-2xl font-bold tracking-tight">
@@ -235,7 +235,7 @@ export function SignInForm({ className, ...props }) {
                     {/* Side image - Đã bỏ overlay theo yêu cầu */}
                     <div className="relative hidden bg-muted md:block">
                         <img
-                            src="/placeholder.png"
+                            src="/imgs/placeholder.png"
                             alt="Minh họa đăng nhập"
                             className="absolute inset-0 h-full w-full object-cover"
                         />

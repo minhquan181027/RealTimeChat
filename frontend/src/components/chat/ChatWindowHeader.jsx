@@ -8,6 +8,7 @@ import { formatLastSeen } from "@/utils/date";
 import { useSocketStore } from "@/stores/useSocketStore";
 import { useCallStore } from "@/stores/useCallStore";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { cn } from "cn";
 
 const ChatWindowHeader = ({
     chat,
@@ -15,6 +16,8 @@ const ChatWindowHeader = ({
     infoOpen,
     onToggleInfo,
     directBlockStatus,
+    transparent = false,
+    theme,
 }) => {
     const { t } = useTranslation();
     const [, setNow] = useState(() => Date.now());
@@ -61,7 +64,13 @@ const ChatWindowHeader = ({
     };
 
     return (
-        <div className="flex h-16 shrink-0 items-center justify-between border-b bg-background px-3 md:px-4">
+        <div
+            className={cn(
+                "flex h-16 shrink-0 items-center justify-between border-b px-3 md:px-4",
+                transparent ? "border-white/10 bg-black/15 text-white backdrop-blur-sm" : "border-border bg-background"
+            )}
+            style={transparent ? { color: theme?.colors.text } : undefined}
+        >
             <div className="flex min-w-0 items-center gap-3">
                 <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden">
                     <ChevronLeft className="size-6" />
@@ -75,8 +84,16 @@ const ChatWindowHeader = ({
                 </div>
 
                 <div className="flex min-w-0 flex-col justify-center">
-                    <h2 className="truncate text-[15px] font-semibold leading-tight md:text-base">{chat.name}</h2>
-                    <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                    <h2
+                        className="truncate text-[15px] font-semibold leading-tight md:text-base"
+                        style={transparent ? { color: theme?.colors.text } : undefined}
+                    >
+                        {chat.name}
+                    </h2>
+                    <span className={cn(
+                        "flex items-center gap-1 truncate text-xs",
+                        transparent ? "text-white/75" : "text-muted-foreground"
+                    )}>
                         {chat.isGroup ? (
                             <>
                                 <Users className="size-3.5" />
@@ -91,7 +108,7 @@ const ChatWindowHeader = ({
                 </div>
             </div>
 
-            <div className="flex shrink-0 gap-1 text-muted-foreground">
+            <div className={cn("flex shrink-0 gap-1", transparent ? "text-white/90" : "text-muted-foreground")}>
                 <Button
                     variant="ghost"
                     size="icon"

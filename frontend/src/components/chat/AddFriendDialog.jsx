@@ -6,9 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { useUserSearch } from "@/hooks/useUserSearch";
 import { friendService } from "@/services/friendService";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const avatarOf = (u) =>
-    u.avatarUrl ||
+    resolveAvatarUrl(u.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u.displayName)}&background=random`;
 
 const AddFriendBody = ({ onPickUser, onClose }) => {

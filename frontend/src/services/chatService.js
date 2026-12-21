@@ -87,6 +87,11 @@ export const chatService = {
         return res.data;
     },
 
+    setConversationTheme: async (conversationId, themeId) => {
+        const res = await api.put(`/conversation/${conversationId}/theme`, { themeId });
+        return res.data;
+    },
+
     // Thêm vào object chatService
     getLiveKitToken: async (roomName) => {
         const res = await api.post("/livekit/token", { roomName });

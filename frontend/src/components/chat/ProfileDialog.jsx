@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { userService } from "@/services/userService";
 import { useFriendStore } from "@/stores/useFriendStore";
 import { localeOf } from "@/i18n";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const avatarOf = (u) =>
-    u?.avatarUrl ||
+    resolveAvatarUrl(u?.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u?.displayName || "U")}&background=random`;
 
 const ProfileBody = ({ user, onMessage, onCall }) => {

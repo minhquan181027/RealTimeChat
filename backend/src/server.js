@@ -19,6 +19,7 @@ import messageRoute from './routes/messageRoute.js';
 import conversationRoute from './routes/conversationRoute.js';
 import livekitRoute from './routes/livekitRoute.js';
 import gameRoute from './routes/gameRoute.js';
+import avatarRoute from './routes/avatarRoute.js';
 
 import {
     protectedRoute,
@@ -51,6 +52,7 @@ app.use(cookieParser());
 
 // Public routes
 app.use('/api/auth', authRoute);
+app.use('/api/user/avatar', avatarRoute);
 
 // Private routes
 app.use(protectedRoute);

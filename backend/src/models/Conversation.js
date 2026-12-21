@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { CHAT_THEME_IDS } from "../constants/chatThemes.js";
 
 const participantSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
@@ -25,6 +26,7 @@ const lastMessageSchema = new mongoose.Schema({
 
 const conversationSchema = new mongoose.Schema({
     type: { type: String, enum: ["direct", "group"], required: true },
+    themeId: { type: String, enum: CHAT_THEME_IDS, default: "default" },
     participants: { type: [participantSchema], required: true },
     group: { type: groupSchema },
     lastMessageAt: { type: Date },

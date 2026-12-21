@@ -18,6 +18,7 @@ import { gameService } from "@/services/gameService";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useFriendStore } from "@/stores/useFriendStore";
 import { useSocketStore } from "@/stores/useSocketStore";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const BOARD_SIZE = 15;
 
@@ -25,7 +26,7 @@ const CaroPlayer = ({ participant, mark, isConnected, isActive, fallbackName }) 
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-100/25 bg-[#492909]/95 px-3 py-2 text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] sm:min-w-64 sm:px-4">
         <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-200 bg-white text-amber-900 shadow-md">
             {participant?.avatarUrl
-                ? <img src={participant.avatarUrl} alt="" className="size-full object-cover" />
+                ? <img src={resolveAvatarUrl(participant.avatarUrl)} alt="" className="size-full object-cover" />
                 : mark === "X"
                     ? <X className="size-7 text-lime-600" strokeWidth={3} />
                     : <Circle className="size-7 text-red-600" strokeWidth={3} />}
@@ -678,7 +679,7 @@ const CaroRoomGame = ({ room, onExit }) => {
                                         >
                                             <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-semibold text-primary">
                                                 {friend.avatarUrl
-                                                    ? <img src={friend.avatarUrl} alt="" className="size-full object-cover" />
+                                                    ? <img src={resolveAvatarUrl(friend.avatarUrl)} alt="" className="size-full object-cover" />
                                                     : friend.displayName?.trim()?.[0]?.toUpperCase() || "?"}
                                             </div>
                                             <span className="min-w-0 flex-1 truncate text-sm font-medium">{friend.displayName}</span>

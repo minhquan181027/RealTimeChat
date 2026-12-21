@@ -7,6 +7,60 @@ import { invalidateUserTranslationPref } from "../services/translation/translate
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const GOOGLE_AVATAR_HOSTS = new Set([
+    "lh3.googleusercontent.com",
+    "lh4.googleusercontent.com",
+    "lh5.googleusercontent.com",
+    "lh6.googleusercontent.com",
+]);
+
+export const proxyGoogleAvatar = async (req, res) => {
+    const rawUrl = req.query.url;
+    if (typeof rawUrl !== "string") {
+        return res.status(400).json({ message: "Thiếu URL ảnh đại diện." });
+    }
+
+    let avatarUrl;
+    try {
+        avatarUrl = new URL(rawUrl);
+    } catch {
+        return res.status(400).json({ message: "URL ảnh đại diện không hợp lệ." });
+    }
+
+    if (avatarUrl.protocol !== "https:" || !GOOGLE_AVATAR_HOSTS.has(avatarUrl.hostname)) {
+        return res.status(400).json({ message: "URL ảnh đại diện không được hỗ trợ." });
+    }
+
+    try {
+        const response = await fetch(avatarUrl, {
+            redirect: "manual",
+            headers: {
+                Accept: "image/*",
+                "User-Agent": "RealTimeChat-avatar-proxy/1.0",
+            },
+        });
+        if (!response.ok) {
+            return res.status(502).json({ message: "Không tải được ảnh đại diện." });
+        }
+
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.startsWith("image/")) {
+            return res.status(502).json({ message: "Nội dung ảnh đại diện không hợp lệ." });
+        }
+
+        const bytes = Buffer.from(await response.arrayBuffer());
+        res.set({
+            "Cache-Control": "public, max-age=86400, s-maxage=86400",
+            "Content-Type": contentType,
+            "X-Content-Type-Options": "nosniff",
+        });
+        return res.status(200).send(bytes);
+    } catch (error) {
+        console.error("Lỗi proxy ảnh đại diện:", error);
+        return res.status(502).json({ message: "Không tải được ảnh đại diện." });
+    }
+};
+
 export const authMe = async (req, res) => {
     try {
         const user = req.user;

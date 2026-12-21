@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useCallStore } from "@/stores/useCallStore";
 import { useSocketStore } from "@/stores/useSocketStore";
 import { chatService } from "@/services/chatService";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const CALL_RING_TIMEOUT_MS = 2 * 60 * 1000;
 
@@ -92,7 +93,7 @@ const CallModal = () => {
                 <div className="relative mb-6">
                     <span className="absolute inset-0 animate-ping rounded-full bg-primary/30" />
                     <img
-                        src={isOutgoing ? callState.targetAvatar : callState.caller?.avatarUrl}
+                        src={resolveAvatarUrl(isOutgoing ? callState.targetAvatar : callState.caller?.avatarUrl)}
                         className="relative size-32 rounded-full object-cover ring-4 ring-primary/50"
                     />
                 </div>

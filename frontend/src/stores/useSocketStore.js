@@ -128,6 +128,10 @@ export const useSocketStore = create((set, get) => ({
             useChatStore.getState()._setMyStatus(conversationId, status);
         });
 
+        socket.on("conversation_theme", ({ conversationId, themeId }) => {
+            useChatStore.getState().applyConversationTheme({ conversationId, themeId });
+        });
+
         socket.on("disconnect", () => {
             console.log("🔴 Mất kết nối socket");
             set({ onlineUsers: [] });

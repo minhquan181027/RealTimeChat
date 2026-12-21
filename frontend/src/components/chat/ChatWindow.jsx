@@ -14,6 +14,9 @@ import { useChatStore } from "@/stores/useChatStore";
 import { chatService } from "@/services/chatService";
 import { fetchGiphyGifsByIds } from "@/services/giphyService";
 import { toast } from "sonner";
+import ThemeDialog from "./ThemeDialog";
+import { getChatTheme } from "@/constants/chatThemes";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 
 const SCROLL_THRESHOLD = 80;
@@ -38,8 +41,10 @@ const ChatWindow = ({
     const [infoOpen, setInfoOpen] = useState(false);
     const [gifMedia, setGifMedia] = useState({});
     const requestedGifIdsRef = useRef(new Set());
+    const [themeDialogOpen, setThemeDialogOpen] = useState(false);
 
     const currentUser = useAuthStore((state) => state.user);
+    const theme = getChatTheme(chat?.themeId);
 
     // xử lý tóm tắt cuộc trò chuyện
     const [unreadSnapshot, setUnreadSnapshot] = useState(initialUnreadCount);
@@ -61,7 +66,7 @@ const ChatWindow = ({
             setSummaryData(data);
         } catch (error) {
             console.error("Lỗi tóm tắt cuộc trò chuyện:", error);
-            toast.error(error.response?.data?.message || "Không thể tóm tắt tin nhắn lúc này");
+            toast.error(error.response?.data?.message || t("chatWindow.summaryFailed"));
         } finally {
             setSummarizing(false);
         }
@@ -195,16 +200,35 @@ const ChatWindow = ({
         if (leavePromptRequest > 0) onClearLeavePromptRequest?.();
     };
 
+    const handleThemeSelect = async (themeId) =>
+        useChatStore.getState().setConversationTheme(chat.id, themeId);
+
     return (
-        <div className={cn("relative min-w-0 flex-1 flex-row bg-transparent xl:gap-2.5", className)}>
+        <div
+            className={cn("relative min-w-0 flex-1 flex-row bg-transparent xl:gap-2.5", className)}
+            style={{ fontFamily: "'Geist Variable', sans-serif" }}
+        >
             {/* Cột chat chính: đóng khung thành thẻ nổi bo góc */}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-2xl md:border md:border-base-300 md:shadow-xs">
+            <div
+                className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-2xl md:border md:border-base-300 md:shadow-xs"
+                style={{
+                    backgroundImage: theme.background ? `url("${theme.background}")` : undefined,
+                    backgroundColor: theme.background ? "rgba(17, 24, 39, 0.28)" : "var(--color-base-100)",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                    backgroundBlendMode: theme.background ? "multiply" : undefined,
+                    color: theme.id === "default" ? undefined : theme.colors.text,
+                }}
+            >
                 <ChatWindowHeader
                     chat={chat}
                     onBack={onBack}
                     infoOpen={infoOpen}
                     onToggleInfo={() => setInfoOpen((v) => !v)}
                     directBlockStatus={directBlockStatus}
+                    transparent={theme.id !== "default"}
+                    theme={theme}
                 />
 
                 {/* Banner tóm tắt tin nhắn trôi (hiện khi lúc vào có >= 15 tin chưa đọc hoặc đã bấm tóm tắt) */}
@@ -214,9 +238,7 @@ const ChatWindow = ({
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2 text-foreground">
                                     <Sparkles className="size-4 shrink-0 text-primary" />
-                                    <span>
-                                        Bạn đã bỏ lỡ <strong>{unreadSnapshot}</strong> tin nhắn trong cuộc trò chuyện này.
-                                    </span>
+                                    <span>{t("chatWindow.summaryMissed", { count: unreadSnapshot })}</span>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1.5">
                                     <Button
@@ -225,12 +247,12 @@ const ChatWindow = ({
                                         className="h-7 text-xs"
                                         onClick={() => handleSummarize(Math.min(unreadSnapshot, 100))}
                                     >
-                                        Tóm tắt nhanh
+                                        {t("chatWindow.summaryQuick")}
                                     </Button>
                                     <button
                                         onClick={() => setUnreadSnapshot(0)}
                                         className="rounded-md p-1 text-muted-foreground hover:bg-muted"
-                                        title="Đóng"
+                                        title={t("chatWindow.closeSummary")}
                                     >
                                         <X className="size-4" />
                                     </button>
@@ -241,7 +263,7 @@ const ChatWindow = ({
                         {summarizing && (
                             <div className="flex items-center gap-2 text-muted-foreground">
                                 <LoaderCircle className="size-4 animate-spin text-primary" />
-                                <span>AI đang đọc và tóm tắt {unreadSnapshot} tin nhắn...</span>
+                                <span>{t("chatWindow.summaryLoading", { count: unreadSnapshot })}</span>
                             </div>
                         )}
 
@@ -250,7 +272,7 @@ const ChatWindow = ({
                                 <div className="flex items-center justify-between">
                                     <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                                         <Sparkles className="size-3.5" />
-                                        Tóm tắt {summaryData.count} tin nhắn vừa qua
+                                        {t("chatWindow.summaryTitle", { count: summaryData.count })}
                                     </span>
                                     <button
                                         onClick={() => {
@@ -291,7 +313,9 @@ const ChatWindow = ({
 
                 <div
                     ref={listRef}
-                    style={{ overflowAnchor: "none" }}
+                    style={{
+                        overflowAnchor: "none",
+                    }}
                     className="min-h-0 flex flex-1 flex-col gap-y-3 overflow-y-auto p-4"
                 >
                     {loading && messages.length === 0 && (
@@ -359,6 +383,7 @@ const ChatWindow = ({
                                     onGameInviteResponse={onGameInviteResponse}
                                     gifPreviewUrl={gifMedia[m.gifId]?.previewUrl}
                                     gifMediaUrl={gifMedia[m.gifId]?.mediaUrl}
+                                    theme={theme}
                                 />
 
                                 {showSentStatus && (
@@ -387,7 +412,7 @@ const ChatWindow = ({
                                                         <img
                                                             key={seenerId}
                                                             src={
-                                                                participant?.avatarUrl ||
+                                                                resolveAvatarUrl(participant?.avatarUrl) ||
                                                                 `https://ui-avatars.com/api/?name=${encodeURIComponent(participant?.displayName || "U")}&background=random`
                                                             }
                                                             alt={t("chatWindow.seen")}
@@ -415,7 +440,7 @@ const ChatWindow = ({
                                         <img
                                             key={typingUser.userId}
                                             src={
-                                                typingUser.avatarUrl ||
+                                                resolveAvatarUrl(typingUser.avatarUrl) ||
                                                 `https://ui-avatars.com/api/?name=${encodeURIComponent(typingUser.displayName || "U")}&background=random`
                                             }
                                             alt=""
@@ -477,7 +502,16 @@ const ChatWindow = ({
                     </div>
                 )}
 
-                <ChatInput onSend={onSend} onSendGif={handleGifSelect} onUpload={onUpload} onSendAudio={onSendAudio} onTyping={onTyping} disabled={inputDisabled} />
+                <ChatInput
+                    onSend={onSend}
+                    onSendGif={handleGifSelect}
+                    onUpload={onUpload}
+                    onSendAudio={onSendAudio}
+                    onTyping={onTyping}
+                    disabled={inputDisabled}
+                    transparent={theme.id !== "default"}
+                    theme={theme}
+                />
             </div>
 
             {/* Panel thông tin nhóm */}
@@ -492,6 +526,7 @@ const ChatWindow = ({
                     onLeave={onLeaveGroup}
                     onRemoveMember={onRemoveMember}
                     onSetDeputyAdmin={onSetDeputyAdmin}
+                    onThemeClick={() => setThemeDialogOpen(true)}
                     leavePromptRequest={leavePromptRequest}
                     onLeavePromptCancel={() => {
                         setInfoOpen(true);
@@ -510,6 +545,7 @@ const ChatWindow = ({
                     directBlockStatus={directBlockStatus}
                     onBlockUser={onBlockUser}
                     onUnblockUser={onUnblockUser}
+                    onThemeClick={() => setThemeDialogOpen(true)}
                 />
             )}
 
@@ -533,6 +569,14 @@ const ChatWindow = ({
                     />
                 </div>
             )}
+
+            <ThemeDialog
+                key={chat.themeId || "default"}
+                open={themeDialogOpen}
+                onOpenChange={setThemeDialogOpen}
+                currentThemeId={chat.themeId || "default"}
+                onSelect={handleThemeSelect}
+            />
         </div>
     );
 };

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { chatService } from "@/services/chatService";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const SetupProfilePage = () => {
     const { t } = useTranslation();
@@ -93,7 +94,7 @@ const SetupProfilePage = () => {
             <Card className="w-full max-w-lg shadow-lg">
                 <CardContent className="p-6 sm:p-8">
                     <div className="mb-6 flex flex-col items-center gap-3 text-center">
-                        <img src="/logo.svg" alt="Logo" className="h-10 w-auto" />
+                        <img src="/imgs/logo.svg" alt="Logo" className="h-10 w-auto" />
                         <h1 className="text-2xl font-bold">{t("setup.title")}</h1>
                         <p className="text-sm text-muted-foreground">{t("setup.description")}</p>
                         <p className="text-sm text-muted-foreground">{user?.email}</p>
@@ -102,7 +103,7 @@ const SetupProfilePage = () => {
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
                         <div className="flex items-center gap-4 rounded-lg border p-4">
                             <img
-                                src={avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || "U")}&background=random`}
+                                src={resolveAvatarUrl(avatarUrl) || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || "U")}&background=random`}
                                 alt={t("setup.avatar")}
                                 className={`size-16 rounded-full object-cover ${uploadingAvatar ? "opacity-50" : ""}`}
                             />

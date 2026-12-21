@@ -8,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { chatService } from "@/services/chatService";
 import { localeOf } from "@/i18n";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const GENDERS = ["male", "female", "other"];
 
 const formatDob = (d) => (d ? new Date(d).toLocaleDateString(localeOf(), { timeZone: "UTC" }) : null);
 
 const avatarOf = (u) =>
-    u?.avatarUrl ||
+    resolveAvatarUrl(u?.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u?.displayName || "U")}&background=random`;
 
 const Row = ({ label, value }) => {

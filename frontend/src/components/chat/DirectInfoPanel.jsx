@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, ChevronDown, UserRound, ArrowLeft } from "lucide-react";
+import { Ban, ChevronDown, UserRound, ArrowLeft, Palette } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const PHOTO_PREVIEW = 9;
 
 const avatarOf = (user) =>
-    user?.avatarUrl ||
+    resolveAvatarUrl(user?.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || "U")}&background=random`;
 
 const Section = ({ title, children }) => {
@@ -44,6 +45,7 @@ const DirectInfoPanel = ({
     directBlockStatus,
     onBlockUser,
     onUnblockUser,
+    onThemeClick,
 }) => {
     const { t } = useTranslation();
     const [showAllPhotos, setShowAllPhotos] = useState(false);
@@ -105,6 +107,16 @@ const DirectInfoPanel = ({
                         <UserRound />
                         {t("directInfo.profile")}
                     </Button>
+                    {chat.id && (
+                        <Button
+                            variant="secondary"
+                            className="mt-2"
+                            onClick={onThemeClick}
+                        >
+                            <Palette />
+                            {t("theme.title")}
+                        </Button>
+                    )}
                 </div>
 
                 <Section title={t("groupInfo.photos")}>

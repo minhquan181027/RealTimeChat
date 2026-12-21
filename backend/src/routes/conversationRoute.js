@@ -9,7 +9,8 @@ import {
     leaveGroup,
     removeGroupMember,
     setGroupDeputyAdmin,
-    summarizeConversation
+    summarizeConversation,
+    setConversationTheme
 } from '../controllers/conversationController.js'
 
 
@@ -19,6 +20,7 @@ router.post("/", createConversation);
 router.get("/", getConversations);
 router.get("/:conversationId/messages", getMessages);
 router.put("/:conversationId/read", markAsRead);
+router.put("/:conversationId/theme", setConversationTheme);
 router.put("/:conversationId/accept", acceptConversation);
 router.put("/:conversationId/decline", declineConversation);
 router.post("/:conversationId/members", addMembers);

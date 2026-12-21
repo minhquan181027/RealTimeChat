@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Ellipsis, LogOut, ShieldCheck, Trash2, UserPlus, ArrowLeft, } from "lucide-react";
+import { ChevronDown, Ellipsis, LogOut, ShieldCheck, Trash2, UserPlus, ArrowLeft, Palette } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const MEMBER_PREVIEW = 5;
 const PHOTO_PREVIEW = 9;
 
 const avatarOf = (u) =>
-    u?.avatarUrl ||
+    resolveAvatarUrl(u?.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u?.displayName || "U")}&background=random`;
 
 const Section = ({ title, children }) => {
@@ -50,6 +51,7 @@ const GroupInfoPanel = ({
     onSetDeputyAdmin,
     leavePromptRequest = 0,
     onLeavePromptCancel,
+    onThemeClick,
 }) => {
     const { t } = useTranslation();
     const currentUser = useAuthStore((s) => s.user);
@@ -139,6 +141,16 @@ const GroupInfoPanel = ({
                             </span>
                             {t("header.addMember")}
                         </button>
+                    )}
+                    {chat.id && (
+                        <Button
+                            variant="secondary"
+                            className="mt-4"
+                            onClick={onThemeClick}
+                        >
+                            <Palette />
+                            {t("theme.title")}
+                        </Button>
                     )}
                 </div>
 

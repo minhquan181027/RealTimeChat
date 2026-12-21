@@ -10,9 +10,10 @@ import { useUserSearch } from "@/hooks/useUserSearch";
 import { friendService } from "@/services/friendService";
 import { chatService } from "@/services/chatService";
 import { useChatStore } from "@/stores/useChatStore";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const avatarOf = (u) =>
-    u.avatarUrl ||
+    resolveAvatarUrl(u.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u.displayName)}&background=random`;
 
 const AddMembersBody = ({ conversationId, existingIds, onClose }) => {

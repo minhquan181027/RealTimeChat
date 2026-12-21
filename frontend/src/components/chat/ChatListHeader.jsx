@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { useUserSearch } from "@/hooks/useUserSearch";
 import AddFriendDialog from "./AddFriendDialog";
 import CreateGroupDialog from "./CreateGroupDialog";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
-const themes = ["light", "dark", "messenger", "night", "dim", "cupcake", "bumblebee", "emerald", "corporate", "pastel"];
+const themes = ["light", "dark", "messenger", "night", "dim", "cupcake", "bumblebee", "emerald", "corporate"];
 
 const ChatListHeader = ({ onPickUser, onOpenConversation, title }) => {
     const { t } = useTranslation();
@@ -136,7 +137,7 @@ const ChatListHeader = ({ onPickUser, onOpenConversation, title }) => {
                                 >
                                     <img
                                         src={
-                                            u.avatarUrl ||
+                                            resolveAvatarUrl(u.avatarUrl) ||
                                             `https://ui-avatars.com/api/?name=${encodeURIComponent(u.displayName)}&background=random`
                                         }
                                         alt={u.displayName}

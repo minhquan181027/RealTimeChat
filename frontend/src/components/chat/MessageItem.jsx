@@ -21,6 +21,7 @@ const MessageItem = React.memo(({
     onGameInviteResponse,
     gifPreviewUrl,
     gifMediaUrl,
+    theme,
 }) => {
     const { t } = useTranslation();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -342,6 +343,21 @@ const MessageItem = React.memo(({
         !m.recalledAt && m.mine && sameSenderPrev && "rounded-tr-md",
         !m.recalledAt && m.mine && sameSenderNext && "rounded-br-md"
     );
+    const bubbleStyle = m.recalledAt
+        ? undefined
+        : m.type === "audio"
+            ? {
+                backgroundColor: m.mine
+                    ? (theme.colors.audioSender || theme.colors.sender)
+                    : (theme.colors.audioReceiver || theme.colors.receiver),
+                color: theme.colors.text,
+            }
+            : hasTextBubble
+                ? {
+                    backgroundColor: m.mine ? theme.colors.sender : theme.colors.receiver,
+                    color: theme.colors.text,
+                }
+                : undefined;
 
     return (
         <div className={cn(
@@ -461,6 +477,7 @@ const MessageItem = React.memo(({
                     )}
 
                     <div
+                        style={bubbleStyle}
                         className={cn(
                             "flex w-fit max-w-full flex-col text-base",
                             bubbleCorners,
@@ -474,11 +491,21 @@ const MessageItem = React.memo(({
                         )}
                     >
                         {m.recalledAt ? (
-                            <p className="italic text-muted-foreground">{t("chatWindow.recalled")}</p>
+                            <p
+                                className="italic"
+                                style={{ color: theme.colors.text, opacity: 0.72 }}
+                            >
+                                {t("chatWindow.recalled")}
+                            </p>
                         ) : (
                             <>
                                 {!m.mine && chat.isGroup && !sameSenderPrev && (
-                                    <div className="mb-1 text-[13px] font-medium text-muted-foreground">{m.sender}</div>
+                                    <div
+                                        className="mb-1 text-[13px] font-medium"
+                                        style={{ color: theme.colors.text, opacity: 0.72 }}
+                                    >
+                                        {m.sender}
+                                    </div>
                                 )}
 
                                 {m.type === "audio" && m.audioURL && (
@@ -590,7 +617,10 @@ const MessageItem = React.memo(({
                                 )}
 
                                 {displayedText && (
-                                    <p className={cn("wrap-break-word text-foreground", isOnlyEmoji && "text-4xl")}>
+                                    <p
+                                        className={cn("wrap-break-word", isOnlyEmoji && "text-4xl")}
+                                        style={{ color: theme.colors.text }}
+                                    >
                                         {displayedText}
                                     </p>
                                 )}

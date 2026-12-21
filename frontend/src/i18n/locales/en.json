@@ -103,6 +103,18 @@
         "blocking": "Blocking...",
         "loadingStatus": "Loading block status..."
     },
+    "theme": {
+        "title": "Theme",
+        "select": "Select",
+        "updateFailed": "Could not update the theme",
+        "categories": {
+            "all": "All",
+            "default": "Default",
+            "space": "Space",
+            "nature": "Nature",
+            "dream": "Dreamy"
+        }
+    },
     "typing": {
         "one": "Typing...",
         "named": "{{name}} is typing...",
@@ -325,7 +337,13 @@
         "downloadFailed": "Could not download image",
         "recallFailed": "Could not unsend message",
         "reactionFailed": "Could not add reaction",
-        "translateFailed": "Could not translate message"
+        "translateFailed": "Could not translate message",
+        "summaryMissed": "You missed {{count}} messages in this conversation.",
+        "summaryQuick": "Quick summary",
+        "summaryLoading": "AI is reading and summarizing {{count}} messages...",
+        "summaryTitle": "Summary of the latest {{count}} messages",
+        "summaryFailed": "Could not summarize messages right now",
+        "closeSummary": "Close"
     },
     "header": {
         "members": "{{n}} members",

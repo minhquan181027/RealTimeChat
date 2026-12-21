@@ -6,6 +6,7 @@ import { getIO, invalidateMembers } from "../socket/index.js";
 import { areUsersBlocked, findNonFriendIds } from "../middlewares/friendMiddleware.js";
 import { deleteMessageCloudinaryMedia } from "../services/cloudinaryMediaService.js";
 import redis from "../libs/redis.js";
+import { CHAT_THEME_ID_SET } from "../constants/chatThemes.js";
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -170,6 +171,58 @@ export const getConversations = async (req, res) => {
         });
     } catch (error) {
         console.error("❌ Lỗi getConversations:", error);
+        return res.status(500).json({ message: "Lỗi hệ thống" });
+    }
+};
+
+export const setConversationTheme = async (req, res) => {
+    try {
+        const { conversationId } = req.params;
+        const { themeId } = req.body;
+        const userId = req.user._id;
+
+        if (!mongoose.isValidObjectId(conversationId)) {
+            return res.status(400).json({ message: "conversationId không hợp lệ" });
+        }
+        if (!CHAT_THEME_ID_SET.has(themeId)) {
+            return res.status(400).json({ message: "Theme không hợp lệ" });
+        }
+
+        const conversation = await Conversation.findOne({
+            _id: conversationId,
+            participants: {
+                $elemMatch: {
+                    userId,
+                    status: "accepted",
+                },
+            },
+        });
+
+        if (!conversation) {
+            return res.status(404).json({ message: "Không tìm thấy cuộc trò chuyện" });
+        }
+
+        conversation.themeId = themeId;
+        await conversation.save();
+
+        const io = getIO();
+        conversation.participants
+            .filter((participant) => participant.status !== "declined")
+            .forEach((participant) => {
+                io.to(participant.userId.toString()).emit("conversation_theme", {
+                    conversationId,
+                    themeId,
+                });
+            });
+
+        return res.status(200).json({
+            conversation: {
+                _id: conversation._id,
+                themeId: conversation.themeId,
+            },
+        });
+    } catch (error) {
+        console.error("Lỗi khi cập nhật theme:", error);
         return res.status(500).json({ message: "Lỗi hệ thống" });
     }
 };

@@ -8,6 +8,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useSocketStore } from "@/stores/useSocketStore";
 import { formatTime } from "@/utils/date";
 import { systemText } from "@/utils/systemMessage";
+import { resolveAvatarUrl } from "@/utils/avatar";
 import ChatListHeader from "./ChatListHeader";
 import ChatListSkeleton from "./ChatListSkeleton";
 import StatusBadge from "./StatusBadge";
@@ -58,7 +59,7 @@ const ChatList = ({
 
         if (conversation.type === "group") {
             name = conversation.group?.name || t("chatList.unnamedGroup");
-            avatar = conversation.group?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
+            avatar = resolveAvatarUrl(conversation.group?.avatarUrl) || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
         } else {
             const otherUser = conversation.participants.find((p) => {
                 const pId = p._id || p.userId?._id;
@@ -67,7 +68,7 @@ const ChatList = ({
 
             const otherUserInfo = otherUser?.userId || otherUser;
             name = otherUserInfo?.displayName || t("chatList.hiddenUser");
-            avatar = otherUserInfo?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
+            avatar = resolveAvatarUrl(otherUserInfo?.avatarUrl) || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
             otherUserId = otherUserInfo?._id?.toString();
         }
 

@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFriendStore } from "@/stores/useFriendStore";
 import { localeOf } from "@/i18n";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const avatarOf = (u) =>
-    u?.avatarUrl ||
+    resolveAvatarUrl(u?.avatarUrl) ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(u?.displayName || "U")}&background=random`;
 
 // "Đức" -> "D", "Ba" -> "B", ký tự lạ -> "#"

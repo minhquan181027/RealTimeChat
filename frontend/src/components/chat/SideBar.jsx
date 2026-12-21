@@ -21,6 +21,7 @@ import AccountDialog from "./AccountDialog";
 import LanguageDialog from "./LanguageDialog";
 
 import { cn } from "cn";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 // ========================================
 // NAVIGATION CONFIG
@@ -51,7 +52,7 @@ const Avatar = ({ user, userInitial, onClick, t, size = "size-10" }) => {
         >
             {user?.avatarUrl ? (
                 <img
-                    src={user.avatarUrl}
+                    src={resolveAvatarUrl(user.avatarUrl)}
                     alt=""
                     className="size-full object-cover"
                 />

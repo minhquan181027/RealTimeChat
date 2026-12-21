@@ -7,8 +7,9 @@ import EmojiPickerButton from "./EmojiPickerButton";
 import GifPickerButton from "./GifPickerButton";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { cn } from "cn";
 
-const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disabled = false }) => {
+const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disabled = false, transparent = false, theme }) => {
     const [text, setText] = useState("");
     const [isRecording, setIsRecording] = useState(false);
     const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -225,7 +226,12 @@ const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disable
     };
 
     return (
-        <div className="flex shrink-0 items-center gap-1 border-t bg-background p-2 md:p-3">
+        <div className={cn(
+            "flex shrink-0 items-center gap-1 border-t p-2 md:p-3",
+            transparent
+                ? "border-white/10 bg-black/15 backdrop-blur-sm"
+                : "border-border bg-background"
+        )}>
             <input
                 type="file"
                 accept="image/*"
@@ -280,7 +286,11 @@ const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disable
                         onChange={handleChange}
                         onKeyDown={(e) => e.key === "Enter" && submit()}
                         placeholder={t("chatInput.placeholder")}
-                        className="h-10 flex-1 rounded-full border-none bg-muted shadow-none focus-visible:ring-0"
+                        className={cn(
+                            "h-10 flex-1 rounded-full border-none shadow-none focus-visible:ring-0",
+                            transparent ? "bg-black/25 text-white placeholder:text-white/60" : "bg-muted"
+                        )}
+                        style={transparent ? { color: theme?.colors.text } : undefined}
                     />
 
                     <EmojiPickerButton onEmojiSelect={handleEmojiSelect} disabled={disabled} />

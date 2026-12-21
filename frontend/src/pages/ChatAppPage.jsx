@@ -1,11 +1,11 @@
 // src/pages/ChatAppPage.jsx
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import AppSidebar from "@/components/chat/SideBar";
-import ChatList from "@/components/chat/ChatList";
-import ChatWindow from "@/components/chat/ChatWindow";
-import ContactsPage from "@/components/chat/ContactsPage";
-import CallModal from "@/components/chat/CallModal";
+import AppSidebar from "@/components/chat/navigation/SideBar";
+import ChatList from "@/components/chat/chat-list/ChatList";
+import ChatWindow from "@/components/chat/chat-window/ChatWindow";
+import ContactsPage from "@/components/chat/contacts/ContactsPage";
+import CallModal from "@/components/chat/call/CallModal";
 import { useChatStore } from "@/stores/useChatStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSocketStore } from "@/stores/useSocketStore";
@@ -13,7 +13,7 @@ import { useFriendStore } from "@/stores/useFriendStore";
 import { getMessageDivider } from "@/utils/date";
 import { resolveAvatarUrl } from "@/utils/avatar";
 import { toast } from "sonner";
-import ProfileDialog from "@/components/chat/ProfileDialog";
+import ProfileDialog from "@/components/chat/dialogs/ProfileDialog";
 import { useCallStore } from "@/stores/useCallStore";
 import { useTranslation } from "react-i18next";
 import GamesPage from "@/components/games/GamesPage";

@@ -355,7 +355,8 @@
         "membersAdded": "{{actor}} added {{targets}} to the group",
         "memberLeft": "{{actor}} left the group",
         "memberRemoved": "{{target}} was removed from the group by {{actor}}",
-        "groupAdminTransferred": "{{actor}} left the group. {{newAdmin}} is now the admin"
+        "groupAdminTransferred": "{{actor}} left the group. {{newAdmin}} is now the admin",
+        "themeChanged": "{{actor}} changed the theme to {{theme}}"
     },
     "addFriend": {
         "title": "Add friend",

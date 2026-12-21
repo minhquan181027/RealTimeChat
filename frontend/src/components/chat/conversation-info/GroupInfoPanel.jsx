@@ -3,8 +3,8 @@ import { ChevronDown, Ellipsis, LogOut, ShieldCheck, Trash2, UserPlus, ArrowLeft
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
-import StatusBadge from "./StatusBadge";
-import AddMembersDialog from "./AddMembersDialog";
+import StatusBadge from "../shared/StatusBadge";
+import AddMembersDialog from "../dialogs/AddMembersDialog";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useSocketStore } from "@/stores/useSocketStore";
 import {

@@ -4,7 +4,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { MessageSquare } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
-import ChatListSkeleton from '@/components/chat/ChatListSkeleton'
+import ChatListSkeleton from '@/components/chat/chat-list/ChatListSkeleton'
 
 const ProtectedRoute = () => {
     const { accessToken, loading, refresh, fetchMe } = useAuthStore()

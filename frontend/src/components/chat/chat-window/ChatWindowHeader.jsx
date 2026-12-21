@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, Info, Users, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import StatusBadge from "./StatusBadge";
+import StatusBadge from "../shared/StatusBadge";
 import { formatLastSeen } from "@/utils/date";
 import { useSocketStore } from "@/stores/useSocketStore";
 import { useCallStore } from "@/stores/useCallStore";

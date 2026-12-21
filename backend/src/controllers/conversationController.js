@@ -6,7 +6,7 @@ import { getIO, invalidateMembers } from "../socket/index.js";
 import { areUsersBlocked, findNonFriendIds } from "../middlewares/friendMiddleware.js";
 import { deleteMessageCloudinaryMedia } from "../services/cloudinaryMediaService.js";
 import redis from "../libs/redis.js";
-import { CHAT_THEME_ID_SET } from "../constants/chatThemes.js";
+import { CHAT_THEME_ID_SET, CHAT_THEME_NAMES } from "../constants/chatThemes.js";
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -205,14 +205,45 @@ export const setConversationTheme = async (req, res) => {
         conversation.themeId = themeId;
         await conversation.save();
 
+        const themeName = CHAT_THEME_NAMES[themeId];
+        const meta = {
+            action: "theme_changed",
+            actor: req.user.displayName,
+            themeId,
+            themeName,
+        };
+        const message = await Message.create({
+            conversationId: conversation._id,
+            senderId: userId,
+            content: `${req.user.displayName} đã chuyển chủ đề sang ${themeName}`,
+            type: "system",
+            meta,
+        });
+
+        conversation.set({
+            lastMessage: {
+                _id: message._id.toString(),
+                content: message.content,
+                type: "system",
+                meta,
+                senderId: userId,
+                createdAt: message.createdAt,
+            },
+            lastMessageAt: message.createdAt,
+        });
+        await conversation.save();
+        await message.populate("senderId", "displayName avatarUrl");
+
         const io = getIO();
         conversation.participants
             .filter((participant) => participant.status !== "declined")
             .forEach((participant) => {
-                io.to(participant.userId.toString()).emit("conversation_theme", {
+                const participantId = participant.userId.toString();
+                io.to(participantId).emit("conversation_theme", {
                     conversationId,
                     themeId,
                 });
+                io.to(participantId).emit("new_message", message);
             });
 
         return res.status(200).json({

@@ -11,7 +11,7 @@ import { systemText } from "@/utils/systemMessage";
 import { resolveAvatarUrl } from "@/utils/avatar";
 import ChatListHeader from "./ChatListHeader";
 import ChatListSkeleton from "./ChatListSkeleton";
-import StatusBadge from "./StatusBadge";
+import StatusBadge from "../shared/StatusBadge";
 
 const ChatList = ({
     activeId,

@@ -4,8 +4,8 @@ import { Search, Palette, Plus, UserPlus, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { useUserSearch } from "@/hooks/useUserSearch";
-import AddFriendDialog from "./AddFriendDialog";
-import CreateGroupDialog from "./CreateGroupDialog";
+import AddFriendDialog from "../dialogs/AddFriendDialog";
+import CreateGroupDialog from "../dialogs/CreateGroupDialog";
 import { resolveAvatarUrl } from "@/utils/avatar";
 
 const themes = ["light", "dark", "messenger", "night", "dim", "cupcake", "bumblebee", "emerald", "corporate"];

@@ -6,15 +6,15 @@ import { cn } from "cn";
 import ChatInput from "./ChatInput";
 import ChatWindowHeader from "./ChatWindowHeader";
 import MessageItem from "./MessageItem";
-import GroupInfoPanel from "./GroupInfoPanel";
-import DirectInfoPanel from "./DirectInfoPanel";
+import GroupInfoPanel from "../conversation-info/GroupInfoPanel";
+import DirectInfoPanel from "../conversation-info/DirectInfoPanel";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useChatStore } from "@/stores/useChatStore";
 import { chatService } from "@/services/chatService";
 import { fetchGiphyGifsByIds } from "@/services/giphyService";
 import { toast } from "sonner";
-import ThemeDialog from "./ThemeDialog";
+import ThemeDialog from "../dialogs/ThemeDialog";
 import { getChatTheme } from "@/constants/chatThemes";
 import { resolveAvatarUrl } from "@/utils/avatar";
 

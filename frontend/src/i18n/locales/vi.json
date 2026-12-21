@@ -355,7 +355,8 @@
         "membersAdded": "{{targets}} được {{actor}} thêm vào nhóm",
         "memberLeft": "{{actor}} đã rời nhóm",
         "memberRemoved": "{{target}} bị {{actor}} xóa khỏi nhóm",
-        "groupAdminTransferred": "{{actor}} đã rời nhóm. {{newAdmin}} hiện là quản trị viên mới"
+        "groupAdminTransferred": "{{actor}} đã rời nhóm. {{newAdmin}} hiện là quản trị viên mới",
+        "themeChanged": "{{actor}} đã chuyển chủ đề sang {{theme}}"
     },
     "addFriend": {
         "title": "Thêm bạn",

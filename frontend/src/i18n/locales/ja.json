@@ -318,7 +318,8 @@
     "system": {
         "membersAdded": "{{actor}}が{{targets}}をグループに追加しました",
         "memberRemoved": "{{actor}}が{{target}}をグループから削除しました",
-        "groupAdminTransferred": "{{actor}}がグループを退出しました。{{newAdmin}}さんが新しい管理者になりました"
+        "groupAdminTransferred": "{{actor}}がグループを退出しました。{{newAdmin}}さんが新しい管理者になりました",
+        "themeChanged": "{{actor}}がテーマを{{theme}}に変更しました"
     },
     "addFriend": {
         "title": "友達を追加",

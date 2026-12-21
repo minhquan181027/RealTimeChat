@@ -17,8 +17,8 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useChatStore } from "@/stores/useChatStore";
 import { useFriendStore } from "@/stores/useFriendStore";
 
-import AccountDialog from "./AccountDialog";
-import LanguageDialog from "./LanguageDialog";
+import AccountDialog from "../settings/AccountDialog";
+import LanguageDialog from "../settings/LanguageDialog";
 
 import { cn } from "cn";
 import { resolveAvatarUrl } from "@/utils/avatar";

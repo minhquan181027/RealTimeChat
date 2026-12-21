@@ -20,5 +20,11 @@ export const systemText = (t, meta, fallback) => {
     if (meta?.action === "group_admin_transferred") {
         return t("system.groupAdminTransferred", { actor: meta.actor, newAdmin: meta.newAdmin });
     }
+    if (meta?.action === "theme_changed") {
+        return t("system.themeChanged", {
+            actor: meta.actor,
+            theme: meta.themeName || meta.themeId,
+        });
+    }
     return fallback;
 };

@@ -215,9 +215,19 @@ const MessageItem = React.memo(({
     }
 
     if (m.type === "system") {
+        const isCustomTheme = theme.id !== "default";
         return (
             <div className="my-1 flex justify-center">
-                <span className="rounded-full bg-muted-foreground/10 px-3 py-1 text-xs text-muted-foreground">
+                <span
+                    className={cn(
+                        "rounded-full px-3 py-1 text-xs",
+                        theme.id === "default" && "bg-muted-foreground/10 text-muted-foreground"
+                    )}
+                    style={{
+                        color: isCustomTheme ? theme.colors.text : undefined,
+                        backgroundColor: isCustomTheme ? "rgba(0, 0, 0, 0.28)" : undefined,
+                    }}
+                >
                     {systemText(t, m.meta, m.text)}
                 </span>
             </div>
@@ -333,6 +343,17 @@ const MessageItem = React.memo(({
     const reactions = m.reactions && typeof m.reactions === "object"
         ? Object.entries(m.reactions).filter(([, ids]) => Array.isArray(ids) && ids.length)
         : [];
+    const isCustomTheme = theme.id !== "default";
+    const menuStyle = isCustomTheme
+        ? {
+            backgroundColor: theme.colors.surfaceSoft,
+            borderColor: theme.colors.surfaceBorder,
+            color: theme.colors.text,
+        }
+        : undefined;
+    const menuActionStyle = isCustomTheme
+        ? { color: theme.colors.text }
+        : undefined;
 
     const mediaUrl = m.imgURL || gifPreviewUrl;
     const hasTextBubble = !!m.recalledAt || (!isOnlyMedia && !isOnlyEmoji);
@@ -402,15 +423,23 @@ const MessageItem = React.memo(({
                                     aria-label={t("chatWindow.react")}
                                     aria-expanded={reactionOpen}
                                     onClick={() => setReactionOpen((v) => !v)}
-                                    className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className={cn(
+                                        "flex size-7 items-center justify-center rounded-full",
+                                        !isCustomTheme && "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    )}
+                                    style={isCustomTheme ? {
+                                        color: theme.colors.text,
+                                        backgroundColor: theme.colors.surfaceSoft,
+                                    } : undefined}
                                 >
                                     <Smile className="size-4" />
                                 </button>
                                 {reactionOpen && (
                                     <div className={cn(
-                                        "absolute bottom-full z-40 mb-1 flex gap-1 rounded-lg border bg-background p-1 shadow-lg",
+                                        "absolute bottom-full z-40 mb-1 flex gap-1 rounded-lg border p-1 shadow-lg",
+                                        !isCustomTheme && "bg-background",
                                         m.mine ? "left-0" : "right-0"
-                                    )}>
+                                    )} style={menuStyle}>
                                         {["👍", "❤️", "😂", "😮", "😢", "😡"].map((emoji) => (
                                             <button
                                                 key={emoji}
@@ -429,24 +458,32 @@ const MessageItem = React.memo(({
                                     type="button"
                                     title={t("chatWindow.more")}
                                     onClick={() => setMenuOpen((v) => !v)}
-                                    className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className={cn(
+                                        "flex size-7 items-center justify-center rounded-full",
+                                        !isCustomTheme && "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    )}
+                                    style={isCustomTheme ? {
+                                        color: theme.colors.text,
+                                        backgroundColor: theme.colors.surfaceSoft,
+                                    } : undefined}
                                 >
                                     <Ellipsis className="size-4" />
                                 </button>
                                 {menuOpen && (
                                     <div className={cn(
-                                        "absolute z-40 min-w-44 rounded-lg border bg-background p-1 shadow-xl",
+                                        "absolute z-40 min-w-44 rounded-lg border p-1 shadow-xl",
+                                        !isCustomTheme && "bg-background",
                                         isLastMessage ? "bottom-full mb-1" : "top-full mt-1",
                                         m.mine ? "right-0" : "left-0"
-                                    )}>
+                                    )} style={menuStyle}>
                                         {m.text && (
-                                            <button type="button" onClick={copyText} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
+                                            <button type="button" onClick={copyText} style={menuActionStyle} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
                                                 <Copy className="size-4" /> {t("chatWindow.copyMessage")}
                                             </button>
                                         )}
                                         {m.mine ? (
                                             !m.pending && !m.failed && !String(m.id).startsWith("temp-") && (
-                                                <button type="button" onClick={() => useChatStore.getState().recallMessage(m.id)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-muted">
+                                                <button type="button" onClick={() => useChatStore.getState().recallMessage(m.id)} style={isCustomTheme ? { color: "#FF6B6B" } : undefined} className={cn("flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted", !isCustomTheme && "text-destructive")}>
                                                     <RotateCcw className="size-4" /> {t("chatWindow.recall")}
                                                 </button>
                                             )
@@ -454,16 +491,16 @@ const MessageItem = React.memo(({
                                             <>
                                                 {m.imgURL && (
                                                     <>
-                                                        <button type="button" onClick={copyImage} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
+                                                        <button type="button" onClick={copyImage} style={menuActionStyle} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
                                                             <Copy className="size-4" /> {t("chatWindow.copyImage")}
                                                         </button>
-                                                        <button type="button" onClick={downloadImage} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
+                                                        <button type="button" onClick={downloadImage} style={menuActionStyle} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
                                                             <Download className="size-4" /> {t("chatWindow.saveImage")}
                                                         </button>
                                                     </>
                                                 )}
                                                 {m.text && (
-                                                    <button type="button" onClick={handleTranslate} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
+                                                    <button type="button" onClick={handleTranslate} style={menuActionStyle} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted">
                                                         <Languages className="size-4" />
                                                         {m.translation && !showOriginal ? t("chatWindow.viewOriginal") : t("chatWindow.translate")}
                                                     </button>
@@ -628,7 +665,11 @@ const MessageItem = React.memo(({
                         )}
                     </div>
                     {!m.recalledAt && m.translationPending && !translationPendingTimedOut && !isOnlyEmoji && (
-                        <p role="status" className="mt-1 px-2 text-[11px] text-muted-foreground/70">
+                        <p
+                            role="status"
+                            className={cn("mt-1 px-2 text-[11px]", !isCustomTheme && "text-muted-foreground/70")}
+                            style={isCustomTheme ? { color: theme.colors.text, opacity: 0.72 } : undefined}
+                        >
                             {t("chatWindow.translating")}
                         </p>
                     )}

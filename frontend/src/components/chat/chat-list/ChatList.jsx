@@ -39,7 +39,7 @@ const ChatList = ({
 
     if (!conversations || !Array.isArray(conversations)) {
         return (
-            <div className={cn("h-full w-full flex-col border-r bg-background md:w-[350px]", className)}>
+            <div className={cn("h-full w-full flex-col border-r bg-background md:w-[340px]", className)}>
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                     {t("chatList.none")}
                 </div>
@@ -116,7 +116,7 @@ const ChatList = ({
     };
 
     return (
-        <div className={cn("flex h-full w-full shrink-0 flex-col border-r bg-background md:w-[400px]", className)}>
+        <div className={cn("flex h-full w-full shrink-0 flex-col border-r bg-background md:w-[340px]", className)}>
             <ChatListHeader
                 onPickUser={onPickUser}
                 onOpenConversation={onOpenConversation}

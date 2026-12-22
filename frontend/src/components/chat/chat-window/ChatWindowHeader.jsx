@@ -67,9 +67,13 @@ const ChatWindowHeader = ({
         <div
             className={cn(
                 "flex h-16 shrink-0 items-center justify-between border-b px-3 md:px-4",
-                transparent ? "border-white/10 bg-black/15 text-white backdrop-blur-sm" : "border-border bg-background"
+                transparent ? "text-white" : "border-border bg-background"
             )}
-            style={transparent ? { color: theme?.colors.text } : undefined}
+            style={transparent ? {
+                color: theme?.colors.text,
+                backgroundColor: theme?.colors.surfaceSoft || theme?.colors.surface,
+                borderColor: theme?.colors.surfaceBorder,
+            } : undefined}
         >
             <div className="flex min-w-0 items-center gap-3">
                 <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden">
@@ -90,10 +94,13 @@ const ChatWindowHeader = ({
                     >
                         {chat.name}
                     </h2>
-                    <span className={cn(
-                        "flex items-center gap-1 truncate text-xs",
-                        transparent ? "text-white/75" : "text-muted-foreground"
-                    )}>
+                    <span
+                        className={cn(
+                            "flex items-center gap-1 truncate text-xs",
+                            !transparent && "text-muted-foreground"
+                        )}
+                        style={transparent ? { color: theme?.colors.text, opacity: 0.75 } : undefined}
+                    >
                         {chat.isGroup ? (
                             <>
                                 <Users className="size-3.5" />
@@ -108,7 +115,10 @@ const ChatWindowHeader = ({
                 </div>
             </div>
 
-            <div className={cn("flex shrink-0 gap-1", transparent ? "text-white/90" : "text-muted-foreground")}>
+            <div
+                className={cn("flex shrink-0 gap-1", !transparent && "text-muted-foreground")}
+                style={transparent ? { color: theme?.colors.text, opacity: 0.9 } : undefined}
+            >
                 <Button
                     variant="ghost"
                     size="icon"

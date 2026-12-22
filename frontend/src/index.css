@@ -13,32 +13,29 @@
   prefersdark: false;
   color-scheme: dark;
 
-  --color-base-100: oklch(0.205 0.003 260);
-  /* nền chính, ~#18191a */
-  --color-base-200: oklch(0.26 0.004 260);
-  /* khung, sidebar, ô nhập, ~#242526 */
-  --color-base-300: oklch(0.34 0.004 260);
-  /* viền, hover, ~#3a3b3c */
-  --color-base-content: oklch(0.93 0.005 260);
+  /* Messenger dark palette */
+  --color-base-100: #18191A;
+  --color-base-200: #242526;
+  --color-base-300: #3A3B3C;
+  --color-base-content: #E4E6EB;
 
-  --color-primary: oklch(0.65 0.2 250);
-  /* xanh Messenger */
-  --color-primary-content: oklch(1 0 0);
-  --color-secondary: oklch(0.34 0.004 260);
-  --color-secondary-content: oklch(0.93 0.005 260);
-  --color-accent: oklch(0.65 0.2 250);
-  --color-accent-content: oklch(1 0 0);
-  --color-neutral: oklch(0.34 0.004 260);
-  --color-neutral-content: oklch(0.93 0.005 260);
+  --color-primary: #0084FF;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #242526;
+  --color-secondary-content: #E4E6EB;
+  --color-accent: #0084FF;
+  --color-accent-content: #FFFFFF;
+  --color-neutral: #3A3B3C;
+  --color-neutral-content: #E4E6EB;
 
-  --color-info: oklch(0.7 0.15 230);
-  --color-info-content: oklch(0.15 0 0);
-  --color-success: oklch(0.72 0.17 150);
-  --color-success-content: oklch(0.15 0 0);
-  --color-warning: oklch(0.8 0.16 85);
-  --color-warning-content: oklch(0.15 0 0);
-  --color-error: oklch(0.65 0.22 25);
-  --color-error-content: oklch(1 0 0);
+  --color-info: #0084FF;
+  --color-info-content: #FFFFFF;
+  --color-success: #31A24C;
+  --color-success-content: #FFFFFF;
+  --color-warning: #F7B928;
+  --color-warning-content: #18191A;
+  --color-error: #FA3C4C;
+  --color-error-content: #FFFFFF;
 
   --radius-selector: 1rem;
   --radius-field: 0.5rem;

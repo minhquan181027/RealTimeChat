@@ -226,12 +226,16 @@ const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disable
     };
 
     return (
-        <div className={cn(
-            "flex shrink-0 items-center gap-1 border-t p-2 md:p-3",
-            transparent
-                ? "border-white/10 bg-black/15 backdrop-blur-sm"
-                : "border-border bg-background"
-        )}>
+        <div
+            className={cn(
+                "flex shrink-0 items-center gap-1 border-t p-2 md:p-3",
+                !transparent && "border-border bg-background"
+            )}
+            style={transparent ? {
+                backgroundColor: theme?.colors.surfaceSoft || theme?.colors.surface,
+                borderColor: theme?.colors.surfaceBorder,
+            } : undefined}
+        >
             <input
                 type="file"
                 accept="image/*"
@@ -288,9 +292,12 @@ const ChatInput = ({ onSend, onSendGif, onUpload, onSendAudio, onTyping, disable
                         placeholder={t("chatInput.placeholder")}
                         className={cn(
                             "h-10 flex-1 rounded-full border-none shadow-none focus-visible:ring-0",
-                            transparent ? "bg-black/25 text-white placeholder:text-white/60" : "bg-muted"
+                            transparent ? "text-white placeholder:text-white/60" : "bg-muted"
                         )}
-                        style={transparent ? { color: theme?.colors.text } : undefined}
+                        style={transparent ? {
+                            color: theme?.colors.text,
+                            backgroundColor: theme?.colors.surfaceMutedSoft || theme?.colors.surfaceMuted,
+                        } : undefined}
                     />
 
                     <EmojiPickerButton onEmojiSelect={handleEmojiSelect} disabled={disabled} />

@@ -38,13 +38,22 @@ const ChatWindow = ({
     const isStickyBottomRef = useRef(true);
 
     const [selectedImage, setSelectedImage] = useState(null);
-    const [infoOpen, setInfoOpen] = useState(false);
+    const [infoOpen, setInfoOpen] = useState(() =>
+        window.matchMedia("(min-width: 1280px)").matches
+    );
     const [gifMedia, setGifMedia] = useState({});
     const requestedGifIdsRef = useRef(new Set());
     const [themeDialogOpen, setThemeDialogOpen] = useState(false);
 
     const currentUser = useAuthStore((state) => state.user);
     const theme = getChatTheme(chat?.themeId);
+
+    useEffect(() => {
+        const desktopQuery = window.matchMedia("(min-width: 1280px)");
+        const syncInfoState = () => setInfoOpen(desktopQuery.matches);
+        desktopQuery.addEventListener("change", syncInfoState);
+        return () => desktopQuery.removeEventListener("change", syncInfoState);
+    }, []);
 
     // xử lý tóm tắt cuộc trò chuyện
     const [unreadSnapshot, setUnreadSnapshot] = useState(initialUnreadCount);

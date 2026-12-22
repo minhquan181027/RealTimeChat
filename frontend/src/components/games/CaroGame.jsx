@@ -119,7 +119,10 @@ const CaroGame = ({ onBack }) => {
                             role="grid"
                             aria-label={t("games.caro")}
                             className="grid aspect-square"
-                            style={{ gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))` }}
+                            style={{
+                                gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+                                gridTemplateRows: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+                            }}
                         >
                             {board.map((mark, index) => {
                                 const row = Math.floor(index / BOARD_SIZE);
@@ -134,7 +137,7 @@ const CaroGame = ({ onBack }) => {
                                         aria-label={t("games.boardLabel", { row: row + 1, column: column + 1 })}
                                         aria-disabled={Boolean(mark || winner || isDraw)}
                                         onClick={() => playAt(index)}
-                                        className={`flex min-w-0 items-center justify-center border-b border-r border-amber-950/15 transition-colors dark:border-amber-100/15 ${
+                                        className={`flex min-h-0 min-w-0 items-center justify-center border-b border-r border-amber-950/15 transition-colors dark:border-amber-100/15 ${
                                             highlighted
                                                 ? "bg-amber-300/80 dark:bg-amber-500/30"
                                                 : "hover:bg-amber-200/80 dark:hover:bg-amber-800/50"

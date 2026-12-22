@@ -381,7 +381,10 @@ const CaroRoomGame = ({ room, onExit }) => {
                         role="grid"
                         aria-label={t("games.caro")}
                         className="grid aspect-square"
-                        style={{ gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))` }}
+                        style={{
+                            gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+                            gridTemplateRows: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+                        }}
                     >
                         {(roomState.board || Array(225).fill(null)).map((mark, index) => (
                             <button
@@ -394,7 +397,7 @@ const CaroRoomGame = ({ room, onExit }) => {
                                     column: (index % BOARD_SIZE) + 1,
                                 })}
                                 onClick={() => playAt(index)}
-                                className={`flex min-w-0 items-center justify-center border-b border-r border-sky-500/65 transition-colors ${
+                                className={`flex min-h-0 min-w-0 items-center justify-center border-b border-r border-sky-500/65 transition-colors ${
                                     isMyTurn && !mark && connected && roomJoined
                                         ? "cursor-pointer hover:bg-sky-100"
                                         : "cursor-default"

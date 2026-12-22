@@ -439,6 +439,7 @@ export const useChatStore = create(
                                 _id: message._id,
                                 content: message.content,
                                 type: message.type,
+                                meta: message.meta,
                                 senderId: message.senderId,
                                 createdAt: message.createdAt,
                             },
